@@ -46,7 +46,7 @@ Prebuilt installers and APKs are published on the [GitHub Releases](https://gith
    - `TG_API_ID`
    - `TG_API_HASH`
    - *(Optional for Android signing)* `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (if omitted, the workflow signs the release APK with a generated release key)
-2. Push a version tag (`vX.Y.Z`, for example `v1.29.0`) or run the **Release** workflow manually from the Actions tab.
+2. Push a version tag (`vX.Y.Z`, for example `v1.0.0`) or run the **Release** workflow manually from the Actions tab.
 
 ## Building from Source
 

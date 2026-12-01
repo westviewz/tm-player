@@ -61,7 +61,7 @@ class WhatsNewTest {
     fun `the beta's sheet is shown once on the update that reaches it`() {
         assertTrue(Regex("""\d+\.\d+\.\d+""").matches(WhatsNew.VERSION))
         // An update from the last stable to a pre-release of the version: shown, and remembered.
-        val first = WhatsNew.onLaunch("1.28.5", "${WhatsNew.VERSION}-beta.1")
+        val first = WhatsNew.onLaunch("0.9.5", "${WhatsNew.VERSION}-beta.1")
         assertEquals(WhatsNew.Launch(show = true, remember = WhatsNew.VERSION), first)
         // The next launch, and the next beta of the same version: nothing.
         assertEquals(WhatsNew.Launch(show = false, remember = null), WhatsNew.onLaunch(WhatsNew.VERSION, "${WhatsNew.VERSION}-beta.1"))
