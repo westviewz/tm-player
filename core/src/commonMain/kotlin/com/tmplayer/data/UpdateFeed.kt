@@ -59,9 +59,9 @@ data class Release(
  */
 object UpdateFeed {
 
-    const val FEED_URL = "https://tmplayer.org/latest.json"
-    private const val REPO = "dracu-lah/TMPlayer"
+    private const val REPO = "westviewz/tm-player"
     private const val GITHUB_LATEST = "https://api.github.com/repos/$REPO/releases/latest"
+    const val FEED_URL = GITHUB_LATEST
 
     /** The newest releases, pre-releases included (and drafts, which only the owner is shown). */
     const val GITHUB_RELEASES = "https://api.github.com/repos/$REPO/releases?per_page=10"
@@ -71,19 +71,10 @@ object UpdateFeed {
     data class Answer(val code: Int, val body: String)
 
     /**
-     * Asks the site, then GitHub. Throws [UpdateFailure] with a sentence for the viewer when
-     * neither answered with a release.
+     * Asks GitHub Releases for the latest stable release. Throws [UpdateFailure] when unreachable.
      */
     fun latest(userAgent: String, get: (url: String, headers: Map<String, String>) -> Answer = ::httpGet): Release {
         val headers = mapOf("User-Agent" to userAgent)
-        val fromSite = runCatching {
-            val answer = get(FEED_URL, headers)
-            if (answer.code !in 200..299) throw UpdateFailure(L.updateSiteAnswered(answer.code.toString()))
-            parseFeed(answer.body) ?: throw UpdateFailure(L.updateSiteUnreadable)
-        }
-        fromSite.getOrNull()?.let { return it }
-        Logger.w(TAG, "Update feed unavailable, asking GitHub: ${fromSite.exceptionOrNull()?.message}")
-
         return parseGitHub(askGitHub(GITHUB_LATEST, headers, get)) ?: throw UpdateFailure(L.updateNoVersion)
     }
 

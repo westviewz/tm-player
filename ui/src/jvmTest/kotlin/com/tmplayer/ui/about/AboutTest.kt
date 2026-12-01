@@ -61,24 +61,9 @@ class AboutTest {
     }
 
     @Test
-    fun `the support group follows the one switch`() {
-        assertEquals(About.SUPPORT_TITLE, About.groups("1.22.1").last().title)
-        assertEquals(listOf(About.supportUrl("about")), About.groups("1.22.1").last().links.map { it.url })
-        assertEquals("https://tmplayer.org/support/?utm_source=about&utm_medium=app", About.supportUrl("about"))
+    fun `support group stays excluded when disabled`() {
+        assertTrue(About.groups("1.22.1").none { it.support })
         assertTrue(About.groups("1.22.1", support = false).none { it.support })
-        try {
-            SupportReminder.enabled = false
-            assertTrue(About.groups("1.22.1").none { it.support })
-        } finally {
-            SupportReminder.enabled = true
-        }
-    }
-
-    @Test
-    fun `a supporter is thanked in the heading`() {
-        val group = About.groups("1.22.1", supporter = true).last()
-        assertTrue(group.support)
-        assertEquals(About.SUPPORT_THANKS_TITLE, group.title)
-        assertEquals(About.SUPPORT_THANKS_NOTE, group.note)
+        assertEquals("", About.supportUrl("about"))
     }
 }

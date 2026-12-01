@@ -81,7 +81,7 @@ class App : Application() {
         com.tmplayer.data.PerfLog.processStart
         Updates.configureForAndroid(this)
         Updates.enabled = BuildConfig.UPDATE_CHECK
-        SupportReminder.enabled = BuildConfig.SUPPORT_LINKS
+        SupportReminder.enabled = false
         // The UI language: the Settings choice, else the system's list, else English. Before the
         // promo return, so the screenshot fixture speaks whatever the emulator is set to. Only a
         // debug build may pick the en-XA pseudo-locale.

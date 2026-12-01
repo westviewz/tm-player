@@ -2158,13 +2158,15 @@ fun SettingsScreen(
                 // What leaves this device and what the privacy page says about it (moved from About
                 // and help by U20): the one switch that sends anything, beside the page explaining it.
                 sectionTitle { s.settingsPrivacy }
-                item(key = "privacy") {
-                    ActionRow(
-                        title = s.aboutPrivacy,
-                        subtitle = s.settingsPrivacyDetail(device),
-                        icon = TmIcons.Lock,
-                        onClick = { openPage(About.PRIVACY, s.settingsQrPrivacyPage) },
-                    )
+                if (About.PRIVACY.isNotBlank()) {
+                    item(key = "privacy") {
+                        ActionRow(
+                            title = s.aboutPrivacy,
+                            subtitle = s.settingsPrivacyDetail(device),
+                            icon = TmIcons.Lock,
+                            onClick = { openPage(About.PRIVACY, s.settingsQrPrivacyPage) },
+                        )
+                    }
                 }
                 // The one setting that sends anything anywhere except Telegram and GitHub, and it is off
                 // until it is asked for. A build with no DSN compiled in has nowhere to send a report, so
@@ -2564,15 +2566,17 @@ fun SettingsScreen(
                         }
                     }
                 }
-                item {
-                    ActionRow(
-                        title = s.aboutLawfulUse,
-                        subtitle = s.aboutLawfulUseDetail,
-                        icon = TmIcons.Gavel,
-                        // Without the version rows (a store build) the remote lands here.
-                        modifier = if (Updates.enabled) Modifier else Modifier.focusRequester(landing),
-                        onClick = { openPage(About.LEGAL, s.settingsQrLawfulUsePage) },
-                    )
+                if (About.LEGAL.isNotBlank()) {
+                    item {
+                        ActionRow(
+                            title = s.aboutLawfulUse,
+                            subtitle = s.aboutLawfulUseDetail,
+                            icon = TmIcons.Gavel,
+                            // Without the version rows (a store build) the remote lands here.
+                            modifier = if (Updates.enabled) Modifier else Modifier.focusRequester(landing),
+                            onClick = { openPage(About.LEGAL, s.settingsQrLawfulUsePage) },
+                        )
+                    }
                 }
 
                 if (SupportReminder.enabled) {

@@ -27,8 +27,8 @@ object LineProbe {
         "91.108.56.130",
     )
 
-    /** Another site: the app's own, which it already asks for updates, and GitHub's API. */
-    private val OTHER_SITES = listOf("tmplayer.org", "api.github.com")
+    /** Public hosts used only as a connectivity check when Telegram stalls. */
+    private val OTHER_SITES = listOf("api.github.com", "github.com")
 
     private const val PORT = 443
     private const val TIMEOUT_MS = 4_000

@@ -337,11 +337,13 @@ fun FeedbackDialog(onClose: () -> Unit, kind: FeedbackReport.Kind = FeedbackRepo
                 TmButton(onClick = { if (openLink(context, issue)) onClose() }, modifier = Modifier.fillMaxWidth()) {
                     Label(s.feedbackOpenGithub)
                 }
-                TmSecondaryButton(
-                    onClick = { if (sendMail(context, Feedback.mailto(facts, feature))) onClose() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Label(s.feedbackEmail) }
-                Text(s.feedbackEmailDetail(Feedback.EMAIL), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                if (Feedback.EMAIL.isNotBlank()) {
+                    TmSecondaryButton(
+                        onClick = { if (sendMail(context, Feedback.mailto(facts, feature))) onClose() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Label(s.feedbackEmail) }
+                    Text(s.feedbackEmailDetail(Feedback.EMAIL), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TmSecondaryButton(onClick = onClose) { Label(s.commonClose) }
                 }
@@ -352,11 +354,13 @@ fun FeedbackDialog(onClose: () -> Unit, kind: FeedbackReport.Kind = FeedbackRepo
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, color = Tone.text)
                     Text(if (feature) s.feedbackFeatureBodyTv else s.feedbackBodyTv, style = MaterialTheme.typography.bodyLarge, color = Tone.muted)
-                    Text(
-                        s.feedbackEmailDetailTv(Feedback.EMAIL, facts.version),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Tone.muted,
-                    )
+                    if (Feedback.EMAIL.isNotBlank()) {
+                        Text(
+                            s.feedbackEmailDetailTv(Feedback.EMAIL, facts.version),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Tone.muted,
+                        )
+                    }
                     Spacer(Modifier.size(4.dp))
                     TmButton(onClick = onClose, modifier = Modifier.focusRequester(close)) { Label(s.commonClose) }
                 }

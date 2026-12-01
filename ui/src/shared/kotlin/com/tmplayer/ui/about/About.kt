@@ -21,25 +21,17 @@ object About {
 
     val WARRANTY: String get() = L.aboutWarranty
 
-    const val SOURCE = "https://github.com/dracu-lah/TMPlayer"
+    const val SOURCE = "https://github.com/westviewz/tm-player"
     const val NOTICES_ONLINE = "$SOURCE/blob/main/THIRD_PARTY_NOTICES.md"
-    const val PRIVACY = "https://tmplayer.org/privacy/"
-    const val LEGAL = "https://tmplayer.org/legal/"
-    const val EMAIL = "hello@tmplayer.org"
-    const val SPONSORS = "https://github.com/sponsors/dracu-lah"
-    const val COFFEE = "https://buymeacoffee.com/nevil.dev"
-
-    /**
-     * Paying by UPI, which Buy Me a Coffee cannot take (user, 2026-11-01): it takes cards and
-     * PayPal, and most of the people who use TMPlayer pay by UPI instead, so the way they would
-     * have chipped in was missing. [UPI_LINK] is what a UPI app answers and what the code on the
-     * television and the desktop holds, so GPay, PhonePe, Paytm, BHIM or a bank app all take it.
-     * A phone opens the link; anything without a UPI app shows the code and [UPI_ID] to copy.
-     */
-    const val UPI_ID = "nevilnicks4321@okaxis"
-    const val UPI_LINK = "upi://pay?pa=$UPI_ID&pn=TMPlayer&cu=INR&tn=TMPlayer%20support"
-    const val SITE = "https://tmplayer.org/"
-    const val SUPPORT_PAGE = "https://tmplayer.org/support/"
+    const val PRIVACY = ""
+    const val LEGAL = ""
+    const val EMAIL = ""
+    const val SPONSORS = ""
+    const val COFFEE = ""
+    const val UPI_ID = ""
+    const val UPI_LINK = ""
+    const val SITE = SOURCE
+    const val SUPPORT_PAGE = ""
     const val OPENSUBTITLES = "https://www.opensubtitles.com"
     const val SUBDL = "https://subdl.com"
     const val TMDB = "https://www.themoviedb.org"
@@ -49,13 +41,7 @@ object About {
     const val WIKIDATA = "https://www.wikidata.org"
     const val SENTRY = "https://sentry.io"
 
-    /**
-     * The support page, tagged with the place the viewer came from (`card1`, `card2`, `card3`,
-     * `settings`, `about`), as Vercel Web Analytics reads it: `utm_source` is the place and
-     * `utm_medium` is `app`. A custom `from` parameter would not be recorded, UTM ones are. The
-     * entry points are compared on the site, without the app sending anything anywhere.
-     */
-    fun supportUrl(from: String): String = "$SUPPORT_PAGE?utm_source=$from&utm_medium=app"
+    fun supportUrl(from: String): String = ""
 
     /** The heading, the Settings row and the card's title. */
     val SUPPORT_TITLE: String get() = L.aboutSupportTitle
@@ -81,7 +67,8 @@ object About {
 
     /** The one link every screen offers: the support page, which lists both donate links. */
     fun supportLinks(from: String): List<Link> =
-        listOf(Link(L.aboutSupportPage, L.aboutSupportPageDetail, supportUrl(from)))
+        if (SUPPORT_PAGE.isBlank()) emptyList()
+        else listOf(Link(L.aboutSupportPage, L.aboutSupportPageDetail, supportUrl(from)))
 
     /** The heading once the viewer has said they support the project, or finished the last ask. */
     val SUPPORT_THANKS_TITLE: String get() = L.aboutSupportThanksTitle
@@ -132,7 +119,7 @@ object About {
      */
     fun groups(
         version: String,
-        support: Boolean = SupportReminder.enabled,
+        support: Boolean = false,
         online: Boolean = OnlineSubtitles.available,
         metadata: Boolean = OnlineMetadata.current != null,
         supporter: Boolean = false,
@@ -146,25 +133,6 @@ object About {
                     L.aboutCorrespondingSourceDetail,
                     releaseUrl(version),
                 ),
-            ),
-        ),
-        Group(
-            L.aboutDataAndLaw,
-            listOf(
-                Link(L.aboutPrivacy, L.aboutPrivacyDetail, PRIVACY),
-                Link(L.aboutLawfulUse, L.aboutLawfulUseDetail, LEGAL),
-                Link("Sentry", L.aboutSentryDetail, SENTRY, Service.Sentry),
-            ),
-        ),
-        Group(
-            L.aboutContact,
-            listOf(
-                Link(L.aboutEmail, EMAIL, "mailto:$EMAIL"),
-                Link(L.aboutTelegramChannel, L.aboutTelegramChannelDetail, "https://t.me/tmplayer_chat/1376", Service.Telegram),
-                Link(L.aboutTelegramGroup, L.aboutTelegramGroupDetail, "https://t.me/tmplayer_chat", Service.Telegram),
-                Link("GitHub Discussions", L.aboutDiscussionsDetail, "$SOURCE/discussions"),
-                // Moved here (and to Settings' language picker) from the tour's first page.
-                Link(L.onboardingHelpTranslate, L.onboardingHelpTranslateBody, com.tmplayer.ui.onboarding.Onboarding.TRANSLATE_URL),
             ),
         ),
         if (online) {
@@ -194,7 +162,7 @@ object About {
         } else {
             null
         },
-        if (support) {
+        if (support && SUPPORT_PAGE.isNotBlank()) {
             Group(
                 if (supporter) SUPPORT_THANKS_TITLE else SUPPORT_TITLE,
                 supportLinks("about"),

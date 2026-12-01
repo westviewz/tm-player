@@ -534,8 +534,10 @@ internal fun PrivacyRows(state: ShellState, onPin: (DesktopPinFlow) -> Unit, onK
     // What leaves this computer and what the privacy page says about it (moved from About and help
     // by U20): the one switch that sends anything, beside the page explaining it.
     Group(s.settingsPrivacy)
-    Action(s.settingsPrivacy, s.settingsPrivacyComputer, TmIcons.Lock, end = RowEnd.External) {
-        OpenExternal.browse(About.PRIVACY)
+    if (About.PRIVACY.isNotBlank()) {
+        Action(s.settingsPrivacy, s.settingsPrivacyComputer, TmIcons.Lock, end = RowEnd.External) {
+            OpenExternal.browse(About.PRIVACY)
+        }
     }
     // The one setting that sends anything anywhere but Telegram and GitHub, off until it is asked
     // for (CP102g). A build with no DSN has nowhere to send a report, so the row is not drawn.
@@ -958,8 +960,10 @@ internal fun AboutRows(state: ShellState, version: String, onShowAbout: () -> Un
         )
     }
 
-    Action(s.settingsLawfulUse, s.settingsLawfulUseDetail, TmIcons.Gavel, end = RowEnd.External) {
-        OpenExternal.browse(About.LEGAL)
+    if (About.LEGAL.isNotBlank()) {
+        Action(s.settingsLawfulUse, s.settingsLawfulUseDetail, TmIcons.Gavel, end = RowEnd.External) {
+            OpenExternal.browse(About.LEGAL)
+        }
     }
     if (SupportReminder.enabled) {
         Action(

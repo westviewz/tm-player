@@ -18,6 +18,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.tmplayer.data.SupportRegion
+import com.tmplayer.ui.about.About
 import com.tmplayer.ui.about.SupportActions
 import com.tmplayer.ui.about.SupportDialog
 import com.tmplayer.ui.about.SupportStep
@@ -102,10 +103,11 @@ class SupportCardsDesktopTest {
     }
 
     @Test
-    fun `Enter on Buy Me a Coffee opens its page once, and nothing else`() = runComposeUiTest {
+    fun `Enter on Buy Me a Coffee opens no upstream donation page`() = runComposeUiTest {
         show(SupportRegion.order("US", null), asking = false)
         key(Key.Enter)
-        assertEquals(listOf("https://buymeacoffee.com/nevil.dev"), opened)
+        assertEquals("", About.COFFEE)
+        assertTrue(opened.isEmpty())
     }
 
     @Test
@@ -113,7 +115,7 @@ class SupportCardsDesktopTest {
         show(SupportRegion.order("IN", null), asking = false)
         onNode(hasText("Pay by UPI") and hasClickAction()).assertIsFocused()
         key(Key.Enter)
-        onNodeWithText("UPI ID: nevilnicks4321@okaxis").assertExists()
+        onNodeWithText("UPI ID: ${About.UPI_ID}").assertExists()
         // A computer has no UPI app, so there is no such button; the code and the ID are the way.
         onNodeWithText("Open in a UPI app").assertDoesNotExist()
         copyWorks = false
@@ -124,7 +126,7 @@ class SupportCardsDesktopTest {
         onNodeWithText("Copy the UPI ID").performClick()
         waitForIdle()
         onNodeWithText("UPI ID copied").assertExists()
-        assertEquals(listOf("nevilnicks4321@okaxis", "nevilnicks4321@okaxis"), copied)
+        assertEquals(listOf(About.UPI_ID, About.UPI_ID), copied)
         assertTrue(opened.isEmpty())
     }
 

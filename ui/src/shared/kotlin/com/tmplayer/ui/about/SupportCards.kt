@@ -283,7 +283,7 @@ fun SupportDialog(
     fun openCoffee() {
         // A browser answers on a phone and a computer. Where it does not, or on a television, the
         // card shows the code to scan instead.
-        if (touch && actions.openLink(About.COFFEE)) return
+        if (touch && About.COFFEE.isNotBlank() && actions.openLink(About.COFFEE)) return
         step = SupportStep.Coffee
     }
 

@@ -61,16 +61,13 @@ class SupportRenderTest {
     )
 
     @Test
-    fun `each support QR code reads back as its own link`() {
-        assertEquals("https://github.com/sponsors/dracu-lah", About.SPONSORS)
-        assertEquals("https://buymeacoffee.com/nevil.dev", About.COFFEE)
-        for (link in About.supportLinks("card1") + About.supportLinks("settings") + About.supportLinks("about")) {
-            val bitmap = requireNotNull(QrCode.render(link.url, 400))
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.readPixels(pixels)
-            val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-            assertEquals(link.url, QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source))).text)
-        }
+    fun `support links are disabled in this fork`() {
+        assertEquals("", About.SPONSORS)
+        assertEquals("", About.COFFEE)
+        assertEquals("", About.UPI_ID)
+        assertTrue(About.supportLinks("card1").isEmpty())
+        assertTrue(About.supportLinks("settings").isEmpty())
+        assertTrue(About.supportLinks("about").isEmpty())
     }
 
     @Test
@@ -124,12 +121,10 @@ class SupportRenderTest {
     }
 
     @Test
-    fun `the coffee code reads back as the Buy Me a Coffee page`() {
-        val bitmap = requireNotNull(QrCode.render(About.COFFEE, 400))
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.readPixels(pixels)
-        val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-        assertEquals("https://buymeacoffee.com/nevil.dev", QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source))).text)
+    fun `the coffee link is empty when donations are disabled`() {
+        assertEquals("", About.COFFEE)
+        assertEquals("", About.SUPPORT_PAGE)
+        assertEquals("", About.UPI_LINK)
     }
 
     private fun render(dark: Boolean, height: Int = HEIGHT, page: @Composable () -> Unit): ByteArray =

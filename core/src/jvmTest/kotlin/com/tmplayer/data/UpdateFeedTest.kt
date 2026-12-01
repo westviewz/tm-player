@@ -109,31 +109,21 @@ class UpdateFeedTest {
     }
 
     @Test
-    fun `the site is asked first and GitHub only when it fails`() {
+    fun `GitHub releases API is asked directly`() {
         val asked = mutableListOf<String>()
-        val fromSite = UpdateFeed.latest("t") { url, _ ->
-            asked += url
-            UpdateFeed.Answer(200, feed)
-        }
-        assertEquals("1.20.0", fromSite.version)
-        assertEquals(listOf(UpdateFeed.FEED_URL), asked)
-
-        asked.clear()
         val fromGitHub = UpdateFeed.latest("t") { url, headers ->
             asked += url
             assertEquals("t", headers["User-Agent"])
-            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(404, "") else UpdateFeed.Answer(200, """{"tag_name":"v2.0.0"}""")
+            UpdateFeed.Answer(200, """{"tag_name":"v2.0.0"}""")
         }
         assertEquals("2.0.0", fromGitHub.version)
-        assertEquals(2, asked.size)
+        assertEquals(listOf(UpdateFeed.FEED_URL), asked)
     }
 
     @Test
-    fun `rate limiting is named when both fail`() {
+    fun `rate limiting is named when GitHub refuses`() {
         try {
-            UpdateFeed.latest("t") { url, _ ->
-                if (url == UpdateFeed.FEED_URL) throw java.io.IOException("offline") else UpdateFeed.Answer(403, "")
-            }
+            UpdateFeed.latest("t") { _, _ -> UpdateFeed.Answer(403, "") }
             fail("expected a failure")
         } catch (e: java.io.IOException) {
             assertEquals("GitHub has had too many requests from this connection. Try again in an hour.", e.message)
@@ -276,7 +266,7 @@ class UpdateFeedTest {
         val asked = mutableListOf<String>()
         val release = UpdateFeed.newest("t", testVersions = false) { url, _ ->
             asked += url
-            UpdateFeed.Answer(200, feed)
+            UpdateFeed.Answer(200, """{"tag_name":"v1.20.0"}""")
         }
         assertEquals("1.20.0", release.version)
         assertEquals(listOf(UpdateFeed.FEED_URL), asked)
@@ -288,17 +278,15 @@ class UpdateFeedTest {
         val release = UpdateFeed.newest("t", testVersions = true) { url, headers ->
             asked += url
             assertEquals("t", headers["User-Agent"])
-            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, feed) else UpdateFeed.Answer(200, list)
+            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, """{"tag_name":"v1.20.0"}""") else UpdateFeed.Answer(200, list)
         }
         assertEquals("1.28.2-beta.10", release.version)
         assertEquals(listOf(UpdateFeed.FEED_URL, UpdateFeed.GITHUB_RELEASES), asked)
 
-        // Once the release is out, the feed's own copy of it is what is offered.
-        val final = feed.replace("1.20.0", "1.28.2")
         assertEquals(
             "1.28.2",
             UpdateFeed.newest("t", testVersions = true) { url, _ ->
-                if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, final) else UpdateFeed.Answer(200, list)
+                if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, """{"tag_name":"v1.28.2"}""") else UpdateFeed.Answer(200, list)
             }.version,
         )
     }
@@ -306,11 +294,10 @@ class UpdateFeedTest {
     @Test
     fun `a release list that cannot be read costs only the test versions`() {
         val release = UpdateFeed.newest("t", testVersions = true) { url, _ ->
-            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, feed) else UpdateFeed.Answer(403, "")
+            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, """{"tag_name":"v1.20.0"}""") else UpdateFeed.Answer(403, "")
         }
         assertEquals("1.20.0", release.version)
 
-        // The site down too: the release list still answers.
         val fromList = UpdateFeed.newest("t", testVersions = true) { url, _ ->
             when (url) {
                 UpdateFeed.FEED_URL -> throw java.io.IOException("offline")

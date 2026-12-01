@@ -27,12 +27,13 @@ class SupportReminderTest {
 
     @Before
     fun fresh() {
+        SupportReminder.enabled = true
         SupportReminder.resetSession()
     }
 
     @After
     fun reset() {
-        SupportReminder.enabled = true
+        SupportReminder.enabled = false
         SupportReminder.forcedRung = 0
         SupportReminder.resetSession()
     }

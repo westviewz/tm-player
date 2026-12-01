@@ -9,8 +9,8 @@ import com.tmplayer.i18n.Translator
  */
 object Onboarding {
 
-    /** Where "Help translate" points, from Settings' language picker and from About. */
-    const val TRANSLATE_URL = "https://tmplayer.org/translate/"
+    /** Where "Help translate" points, from Settings' language picker. */
+    const val TRANSLATE_URL = "https://github.com/westviewz/tm-player"
 
     /**
      * The language picker's choices: the system's own first (tag ""), then each language by its own

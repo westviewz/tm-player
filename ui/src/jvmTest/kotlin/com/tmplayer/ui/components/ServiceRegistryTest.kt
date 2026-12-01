@@ -71,7 +71,6 @@ class ServiceRegistryTest {
         assertEquals(Service.Tmdb, byTitle.getValue("TMDB").service)
         assertEquals(Service.TvMaze, byTitle.getValue("TVmaze").service)
         assertEquals(Service.AniList, byTitle.getValue("AniList").service)
-        assertEquals(Service.Sentry, byTitle.getValue("Sentry").service)
         // The notice TMDB's terms require stays with its group.
         assertTrue(About.groups("1.22.1", metadata = true).any { it.tmdbLogo && it.note?.contains("TMDB") == true })
     }

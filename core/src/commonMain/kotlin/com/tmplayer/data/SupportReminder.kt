@@ -37,7 +37,7 @@ object SupportReminder {
      * About group, the window and the notification all go with it. This is the only gate.
      */
     @Volatile
-    var enabled: Boolean = true
+    var enabled: Boolean = false
 
     /**
      * Shows the window whatever the counters say, for screenshots and for checking it by eye: a

@@ -211,8 +211,10 @@ fun FeedbackPopup(onClose: () -> Unit, kind: FeedbackReport.Kind = FeedbackRepor
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (feature) s.feedbackFeatureBodyDesktop else s.feedbackBodyDesktop, style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = { OpenExternal.browse(issue); onClose() }) { Text(s.feedbackOpenGithub) }
-                    OutlinedButton(onClick = { OpenExternal.mail(Feedback.mailto(facts, feature)); onClose() }) { Text(s.feedbackEmail) }
-                    Text(s.feedbackEmailDetail(Feedback.EMAIL), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                    if (Feedback.EMAIL.isNotBlank()) {
+                        OutlinedButton(onClick = { OpenExternal.mail(Feedback.mailto(facts, feature)); onClose() }) { Text(s.feedbackEmail) }
+                        Text(s.feedbackEmailDetail(Feedback.EMAIL), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                    }
                 }
                 Box(
                     Modifier.size(180.dp).clip(RoundedCornerShape(Corner.Large)).background(Color.White),

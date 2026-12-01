@@ -184,7 +184,6 @@ class SupportDialogTvFocusTest {
         open(SupportRegion.order("US", null), asking = false)
         press(Key.DirectionCenter)
         waitFor { rule.onNodeWithText("Back").assertIsFocused() }
-        rule.onNodeWithText("buymeacoffee.com/nevil.dev").assertExists()
         assertTrue("the television does not try a browser first: $opened", opened.isEmpty())
     }
 }

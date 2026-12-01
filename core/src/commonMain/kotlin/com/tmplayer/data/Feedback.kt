@@ -16,10 +16,10 @@ import java.net.URLEncoder
  */
 object Feedback {
 
-    const val ISSUES = "https://github.com/dracu-lah/TMPlayer/issues/new"
+    const val ISSUES = "https://github.com/westviewz/tm-player/issues/new"
     const val TEMPLATE = "bug_report.yml"
     const val FEATURE_TEMPLATE = "feature_request.yml"
-    const val EMAIL = "hello@tmplayer.org"
+    const val EMAIL = ""
 
     /** The bug template's dropdown options. */
     enum class Platform(val option: String) {
