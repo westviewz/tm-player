@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tmplayer.data.FormatFacts
 import com.tmplayer.ui.theme.Corner
-import com.tmplayer.ui.theme.LocalDarkTheme
+import com.tmplayer.ui.theme.LocalFocusStyle
 import com.tmplayer.ui.theme.Tone
 
 /**
@@ -218,7 +218,7 @@ fun Modifier.groupedCard(place: GroupPlace, dividerStart: Dp = SettingsDividerSt
     val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
     val fill = Tone.surface
     val line = Tone.outline
-    val hairline = !LocalDarkTheme.current
+    val hairline = !LocalFocusStyle.current.tv
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Only a rounded end clips its row: a clip is a layer, and a long list of square middle rows
     // made one each per row a TV (API 28) records through a View on every scroll (HX76).

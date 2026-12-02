@@ -7,7 +7,7 @@
       phone watched a black rectangle for the length of the launch animation, every launch. The
       television has no light mode and never sees the light value: Android TV runs in night mode.
     -->
-    <color name="window_background">#F6FAFD</color>
+    <color name="window_background">#FFFFFF</color>
     <color name="accent">#2AABEE</color>
     <color name="text_primary">#EDEDF2</color>
 
@@ -18,6 +18,6 @@
       and holds white text above 7:1 even over a white frame. The button tone (55 per cent) sits
       under the round centre buttons, where a glyph needs 3:1 and a little more of the frame shows.
     -->
-    <color name="player_tonal">#B3101014</color>
-    <color name="player_tonal_button">#8C101014</color>
+    <color name="player_tonal">#B80E1014</color>
+    <color name="player_tonal_button">#990E1014</color>
 </resources>

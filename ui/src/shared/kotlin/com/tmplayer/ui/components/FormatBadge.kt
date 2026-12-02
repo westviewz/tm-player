@@ -73,8 +73,11 @@ fun FormatBadge(
     }
     val frame = when {
         onArt && hollow -> Modifier.background(TileBadgeFill.copy(alpha = 0.36f), shape).border(1.dp, Color.White.copy(alpha = 0.6f), shape)
-        onArt -> Modifier.background(TileBadgeFill, shape)
-        else -> Modifier.border(1.dp, tone.copy(alpha = if (hollow) 0.35f else 0.6f), shape)
+        onArt -> Modifier.background(TileBadgeFill, shape).border(0.75.dp, Color.White.copy(alpha = 0.18f), shape)
+        hollow -> Modifier.border(1.dp, tone.copy(alpha = 0.35f), shape)
+        else -> Modifier
+            .background(Tone.surfaceHigh.copy(alpha = 0.55f), shape)
+            .border(1.dp, Tone.outline, shape)
     }
     val speaker = icons && tag.kind == FormatFacts.Kind.Audio
     Row(

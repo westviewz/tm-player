@@ -104,7 +104,7 @@ fun HeroPill(
         ) {
             Text(
                 label,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit(0.2f, androidx.compose.ui.unit.TextUnitType.Sp)),
                 color = ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

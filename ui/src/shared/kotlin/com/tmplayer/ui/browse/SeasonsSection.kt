@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -218,18 +219,22 @@ private fun SeasonChip(season: EpisodeGuide.Season, chosen: Boolean, tv: Boolean
     val usable = season.state == EpisodeGuide.State.InChat
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusVisibleAsState()
-    val shape = RoundedCornerShape(Corner.Small)
+    val shape = CircleShape
     val fill = when {
         focused -> Tone.focusFill
-        chosen -> Tone.accent.copy(alpha = 0.18f)
-        else -> Tone.surfaceHigh
+        chosen -> Tone.accent.copy(alpha = 0.16f)
+        else -> Tone.surface
     }
     Column(
         Modifier
             .alpha(if (usable) 1f else 0.5f)
             .clip(shape)
             .background(fill)
-            .border(if (chosen && !focused) 1.5.dp else 0.dp, if (chosen && !focused) Tone.accent else Color.Transparent, shape)
+            .border(
+                width = if (chosen && !focused) 1.5.dp else if (focused) 0.dp else 1.dp,
+                color = if (chosen && !focused) Tone.accent else if (focused) Color.Transparent else Tone.outline,
+                shape = shape,
+            )
             .focusRing(focused, shape)
             .semantics {
                 role = Role.Tab
@@ -316,12 +321,14 @@ private fun GuideRow(
         horizontalArrangement = Arrangement.spacedBy(if (tv) 16.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val stillShape = RoundedCornerShape(Corner.Small)
         Box(
             Modifier
                 .width(if (tv) 200.dp else 128.dp)
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(Corner.Small))
-                .background(Tone.surfaceHigh),
+                .clip(stillShape)
+                .background(Tone.surfaceHigh)
+                .border(0.75.dp, Tone.outline.copy(alpha = 0.5f), stillShape),
         ) {
             // The episode's own still from the show's season listing, else the episode file's own
             // match, which is the same show and episode. Never the show's backdrop: a column of one
@@ -341,6 +348,7 @@ private fun GuideRow(
             Text(
                 listOfNotNull(episode.code, episode.meta?.name?.takeIf { it.isNotBlank() }).joinToString("  "),
                 style = if (tv) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

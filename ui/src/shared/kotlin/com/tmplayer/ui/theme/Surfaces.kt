@@ -123,3 +123,24 @@ fun Modifier.floatingSurface(
     fill: Color = FloatingTone.dialog,
     shape: Shape = Floating.DialogShape,
 ): Modifier = clip(shape).background(fill).border(floatingBorder(), shape)
+
+/**
+ * PlayStation and Linear inspired flat card container with a subtle 1 dp hairline border and no
+ * resting drop shadow.
+ */
+@Composable
+fun Modifier.hairlineCard(
+    shape: Shape = RoundedCornerShape(Corner.Medium),
+    fill: Color = Tone.surface,
+    border: Color = Tone.outline,
+): Modifier = clip(shape).background(fill).border(Floating.Border, border, shape)
+
+/**
+ * Crisp hairline-bordered metadata or codec chip for technical specs and status indicators.
+ */
+@Composable
+fun Modifier.hairlineChip(
+    shape: Shape = RoundedCornerShape(Corner.ExtraSmall),
+    fill: Color = Tone.surfaceHigh,
+    border: Color = Tone.outline,
+): Modifier = clip(shape).background(fill).border(Floating.Border, border, shape)

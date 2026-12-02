@@ -2531,7 +2531,7 @@ internal fun VideoTile(
     val accent = Tone.accent
     val text = Tone.text
     val muted = Tone.muted
-    val shape = RoundedCornerShape(Corner.Medium)
+    val shape = RoundedCornerShape(if (poster) Corner.Medium else Corner.Small)
     val grownTo = focusScale
     val scale: () -> Float
     val ink: androidx.compose.ui.graphics.ColorProducer
@@ -2552,8 +2552,9 @@ internal fun VideoTile(
         scale = { grown.value }
         val inkState = animateColorAsState(if (focused) text else muted, Motion.standard(Motion.Fast), label = "tileInk")
         ink = remember(inkState) { androidx.compose.ui.graphics.ColorProducer { inkState.value } }
-        val ringColor by animateColorAsState(if (focused) accent else Color.Transparent, Motion.standard(Motion.Fast), label = "tileRing")
-        ring = Modifier.border(Focus.Ring, ringColor, shape)
+        val restOutline = Tone.outline.copy(alpha = 0.45f)
+        val ringColor by animateColorAsState(if (focused) accent else restOutline, Motion.standard(Motion.Fast), label = "tileRing")
+        ring = Modifier.border(if (focused) Focus.Ring else 0.75.dp, ringColor, shape)
     } else {
         // At once on a television, with no animation behind it: grown over a few frames, every
         // press drew the row again for each of them, which a TV stick's GPU felt more than
@@ -2810,17 +2811,20 @@ private fun ListRow(
     if (touch) {
         // No card: rows of a small poster and its words read as a list on spacing alone, and a
         // card around each one only boxed the text in. A ticked row is tinted and edged instead.
+        val rowShape = RoundedCornerShape(Corner.Medium)
         Box(
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Corner.Medium))
+                .clip(rowShape)
                 .then(
                     if (selected == true) {
                         Modifier
                             .background(Tone.accent.copy(alpha = 0.12f))
-                            .border(SELECTED_EDGE, Tone.accent, RoundedCornerShape(Corner.Medium))
+                            .border(SELECTED_EDGE, Tone.accent, rowShape)
                     } else {
                         Modifier
+                            .background(Tone.surface.copy(alpha = 0.6f))
+                            .border(0.75.dp, Tone.outline.copy(alpha = 0.45f), rowShape)
                     },
                 )
                 .longPressable(onClick, onLongClick),

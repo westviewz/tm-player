@@ -422,7 +422,7 @@ private fun FeaturedControls(
                 Modifier
                     .size(HERO_PILL_HEIGHT)
                     .clip(CircleShape)
-                    .background(Tone.surfaceHigh.copy(alpha = 0.72f))
+                    .background(Tone.surface.copy(alpha = 0.88f))
                     .border(1.dp, Tone.outline, CircleShape)
                     .clickable(role = Role.Button) { onDetails(pick) }
                     .semantics { contentDescription = s.detailOpenDetails },

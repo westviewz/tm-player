@@ -81,6 +81,10 @@ fun TileBadge(
             // A rounded fill rather than a clip and a fill: a clip is a layer of its own for each
             // badge, and the words inside stay within the pill either way.
             .background(fill, CircleShape)
+            .then(
+                if (fill == TileBadgeFill) Modifier.border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                else Modifier,
+            )
             .padding(start = if (icon != null) 5.dp else 8.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -95,8 +99,8 @@ fun TileBadge(
 /** How tall a [TileBadge] is, and the tick beside it. */
 val TileBadgeHeight: Dp = 20.dp
 
-/** The badge's plate: black at 64 per cent. */
-val TileBadgeFill: Color = Color.Black.copy(alpha = 0.64f)
+/** The badge's plate: black at 72 per cent for crisp contrast over bright frames. */
+val TileBadgeFill: Color = Color.Black.copy(alpha = 0.72f)
 
 /** How far a badge sits in from the corner of the art. */
 val TileBadgeInset: Dp = 6.dp

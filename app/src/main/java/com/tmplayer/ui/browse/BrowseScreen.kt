@@ -2367,6 +2367,21 @@ internal fun TouchFilterChip(
             iconColor = glyph,
             selectedLeadingIconColor = glyph,
         ),
+        border = if (sliding) {
+            androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = Color.Transparent,
+                selectedBorderColor = Color.Transparent,
+            )
+        } else {
+            androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = scheme.outlineVariant,
+                selectedBorderColor = scheme.primary.copy(alpha = 0.55f),
+            )
+        },
         interactionSource = press,
         modifier = Modifier.chipSlot(selected).pressScale(press).then(
             description?.let { words -> Modifier.semantics { contentDescription = words } } ?: Modifier,

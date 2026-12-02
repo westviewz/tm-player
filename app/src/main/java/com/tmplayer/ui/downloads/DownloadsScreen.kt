@@ -1624,6 +1624,7 @@ internal fun StorageSummary(
         Modifier.fillMaxWidth().padding(CARD_EDGE).testTag(STORAGE_CARD_TAG),
         shape = if (tv) RoundedCornerShape(Corner.Large) else MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = Tone.surface),
+        border = if (tv) null else BorderStroke(1.dp, Tone.outline),
     ) {
         StorageOverview(
             figures = figures,
@@ -1806,7 +1807,6 @@ private fun RowCard(
         colors = CardDefaults.cardColors(containerColor = Tone.surface),
         border = when {
             accent != null -> BorderStroke(2.dp, accent)
-            phone -> null
             else -> BorderStroke(1.dp, Tone.outline)
         },
     ) {

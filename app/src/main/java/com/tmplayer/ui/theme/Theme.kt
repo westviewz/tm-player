@@ -228,18 +228,18 @@ fun tmButtonColors() = ButtonDefaults.colors(
  */
 private val phoneTypography = Typography(
     displaySmall = TmTouchTypography.displaySmall,
-    headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 40.sp),
-    headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp),
-    headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    headlineLarge = TmTouchTypography.headlineLarge,
+    headlineMedium = TmTouchTypography.headlineMedium,
+    headlineSmall = TmTouchTypography.headlineSmall,
+    titleLarge = TmTouchTypography.titleLarge,
+    titleMedium = TmTouchTypography.titleMedium,
+    titleSmall = TmTouchTypography.titleSmall,
+    bodyLarge = TmTouchTypography.bodyLarge,
+    bodyMedium = TmTouchTypography.bodyMedium,
+    bodySmall = TmTouchTypography.bodySmall,
+    labelLarge = TmTouchTypography.labelLarge,
+    labelMedium = TmTouchTypography.labelMedium,
+    labelSmall = TmTouchTypography.labelSmall,
 )
 
 /**

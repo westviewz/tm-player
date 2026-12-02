@@ -102,14 +102,17 @@ internal fun FactLine(facts: List<Fact>, modifier: Modifier = Modifier, style: T
             facts.forEach { fact ->
                 Box(Modifier.size(4.dp).clip(CircleShape).background(dot))
                 if (fact.chip) {
+                    val chipShape = RoundedCornerShape(Corner.ExtraSmall)
                     Text(
                         fact.text,
-                        style = style,
+                        style = style.copy(fontWeight = FontWeight.SemiBold),
                         color = Tone.text,
                         maxLines = 1,
                         modifier = Modifier
-                            .border(1.dp, Tone.muted.copy(alpha = 0.6f), RoundedCornerShape(Corner.ExtraSmall))
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                            .clip(chipShape)
+                            .background(Tone.surfaceHigh.copy(alpha = 0.65f))
+                            .border(1.dp, Tone.outline, chipShape)
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                 } else {
                     Text(
@@ -300,9 +303,10 @@ fun RoundAction(
                     when {
                         focused && destructive -> Danger
                         focused -> Tone.focusFill
-                        else -> Tone.surfaceHigh
+                        else -> Tone.surface
                     },
                 )
+                .border(1.dp, if (focused) Color.Transparent else Tone.outline, CircleShape)
                 .clickable(interactionSource = interactions, indication = null, enabled = !ghost, role = Role.Button, onClick = press)
                 .then(off)
                 .padding(start = 16.dp, end = 20.dp),
@@ -322,7 +326,7 @@ fun RoundAction(
     val tick = rememberToggleTick()
     // Switched on it rests in the accent, which is also the focus fill in the dark theme: it keeps the
     // fill and the ring shows focus (focusFillOver, focusRingOnSameFill).
-    val rest = if (on) Tone.accent else Tone.surfaceHigh
+    val rest = if (on) Tone.accent else Tone.surface
     val fill by androidx.compose.animation.animateColorAsState(
         if (focused) focusFillOver(rest) else rest,
         Motion.standard(Motion.Fast),
