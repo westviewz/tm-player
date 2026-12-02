@@ -373,16 +373,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     /** How far the picture stops short of the screen's bottom edge; see [fitSubtitlesTo]. */
     private var subtitleGapBelow = 0
 
-    /**
-     * While 3D is drawn for a VR headset or a 3D TV ([Stereo3d.View.Vr]): the subtitles' second
-     * copy, over the right eye's half, the first one over the left's ([fitSubtitlesTo]). Each eye
-     * then sees the whole line, where one copy across the middle was cut in two.
-     */
-    private var subtitleTwin: SubtitleView? = null
-
-    /** The lines on screen, for a [subtitleTwin] that comes up while one is showing. */
-    private var shownCues: List<Cue> = emptyList()
-
     /** The lines on screen as the track gave them, fitted again when the look changes. */
     private var trackCues: List<Cue> = emptyList()
 
@@ -481,25 +471,16 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private var nightModeOn = false
 
     /**
-     * 3D video as chosen for this player ([Stereo3d]): off for every player built, and kept for
-     * an episode that follows in the same one, which is most likely 3D too.
-     */
-    private var stereo = Stereo3d.OFF
-
-    /**
      * Whether this player has Media3's effects pipeline. It can only be built as the player
-     * starts, so it is built up front only for a file whose name says 3D, and otherwise on the
-     * first time 3D is chosen, by preparing the player again where it stands ([applyStereo]).
-     * Every other video keeps the plain path to the screen, with nothing in between.
+     * starts, so it is built up front only when a picture rotation is already in force, and
+     * otherwise the first time a turn is chosen, by preparing the player again where it stands
+     * ([buildPipelineNow]). Every other video keeps the plain path to the screen, with nothing in between.
      */
-    private var stereoPipeline = false
-
-    /** The 3D layout the file's name declares, for the hint and the page's focus. */
-    private var stereoTagged: Stereo3d.Layout? = null
+    private var effectsPipeline = false
 
     /**
      * Rotate picture (#34), clockwise degrees ([PictureRotation]): drawn by the effects pipeline,
-     * built for it the first time a turn is chosen as 3D's is. Kept while the same video plays
+     * built for it the first time a turn is chosen. Kept while the same video plays
      * (a decoder or a player rebuilt for it), back to none when another opens ([readItem]).
      */
     private var pictureRotation = PictureRotation.NONE
@@ -516,9 +497,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
 
     /** The pending write of [playerVolumePercent], so a held key writes the setting once. */
     private var playerVolumeSave: kotlinx.coroutines.Job? = null
-
-    /** Whether the hint that the file looks 3D has been shown for this video. */
-    private var stereoHinted = false
 
     /** Even out volume, read with the others before the player is built; see [VolumeBoostProcessor.level]. */
     private var evenVolumeOn = true
@@ -971,9 +949,9 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 mode = tunneledMode,
                 television = true,
                 knownDevice = com.tmplayer.data.KnownDevices.tunnelingFor(com.tmplayer.data.KnownDevices.builtIn, EngineDevice.facts(), mime),
-                // A tunneled decoder never hands frames to the app: 3D, a forced shape and the app's own
+                // A tunneled decoder never hands frames to the app: a forced shape, rotation and the app's own
                 // software decoder all work on frames, so nothing is drawn onto a picture the app cannot reach.
-                drawsOnPicture = stereo.on || pictureRotation != PictureRotation.NONE || videoScale != VideoScale.Fit ||
+                drawsOnPicture = pictureRotation != PictureRotation.NONE || videoScale != VideoScale.Fit ||
                     videoDecoder == com.tmplayer.data.VideoDecoder.Software,
                 codecCanTunnel = TunnelingSupport.canTunnel(mime),
                 failedBefore = tunnelingFailed,
@@ -2880,7 +2858,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      * Without VLC here [engineInput] is null and this is [startExoPlayback], as before.
      */
     private fun startPlayback(client: TdlClient) {
-        val decision = engineInput?.let { EngineSelector.choose(it.copy(stereo3d = stereo != Stereo3d.OFF)) }
+        val decision = engineInput?.let { EngineSelector.choose(it) }
         engineDecision = decision
         if (decision != null) Log.i(START_TAG, "Engine ${decision.engine.key} (${decision.reason}) for file $fileId")
         if (decision?.engine == com.tmplayer.data.PlayerEngine.Vlc && vlcCanTake()) {
@@ -2969,7 +2947,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private fun otherEngineOffered(): Boolean {
         val input = engineInput ?: return false
         // A turned picture is drawn by Media3's pipeline, which VLC does not have.
-        if (!vlcCanTake() || stereo != Stereo3d.OFF || pictureRotation != PictureRotation.NONE) return false
+        if (!vlcCanTake() || pictureRotation != PictureRotation.NONE) return false
         val running = if (vlcEngine != null) com.tmplayer.data.PlayerEngine.Vlc else com.tmplayer.data.PlayerEngine.ExoPlayer
         return EngineSelector.toOffer(input, running) != null
     }
@@ -3094,7 +3072,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private fun switchEngine() {
         val input = engineInput ?: return
         val running = if (vlcEngine != null) com.tmplayer.data.PlayerEngine.Vlc else com.tmplayer.data.PlayerEngine.ExoPlayer
-        val target = EngineSelector.toOffer(input.copy(stereo3d = stereo != Stereo3d.OFF), running) ?: return
+        val target = EngineSelector.toOffer(input, running) ?: return
         if (target == com.tmplayer.data.PlayerEngine.Vlc && !vlcCanTake()) return
         moveToEngine(target, EngineReason.UserChoice)
     }
@@ -3174,7 +3152,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 return true
             }
             if (com.tmplayer.data.PlayerEngine.Vlc in enginesFailed) return showBothEnginesFailed()
-            engineOffer = EngineSelector.toOffer(input.copy(stereo3d = stereo != Stereo3d.OFF), running)
+            engineOffer = EngineSelector.toOffer(input, running)
             // The usual handling goes on, and its sheet carries the VLC button ([showFailureActions]).
             return false
         }
@@ -3242,7 +3220,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             subtitleFiles.metadata = sessionMetadata()
             built.setMediaItem(subtitleFiles.item(source))
             if (resumeMs > 0) built.seekTo(resumeMs)
-            prepareStereo(built)
+            prepareEffectsPipeline(built)
             // With a cast up (the next episode, or a video opened while casting) the TV plays it
             // and this player waits, unprepared, for the cast to end. So it does while the cast
             // screen says the TV was lost: only Play here starts it.
@@ -3993,13 +3971,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
 
     /**
      * Whether a pinch zooms freely now. Not on a television (no gestures there at all), not
-     * while locked, in the corner window or casting, not in 3D (a headset's two
-     * halves and the anaglyph are drawn for the whole frame), and not where the video surface
+     * while locked, in the corner window or casting, and not where the video surface
      * cannot follow a view's scale (Android 6's SurfaceView, [videoFollowsTransforms]); there the
      * pinch steps the shape as it always did.
      */
     private fun zoomAllowed(): Boolean =
-        !FormFactor.isTv(this) && !locked && !inPictureInPicture && !stereo.on &&
+        !FormFactor.isTv(this) && !locked && !inPictureInPicture &&
             cast?.casting != true && videoFollowsTransforms(touchSurface?.videoSurfaceView)
 
     /**
@@ -4218,8 +4195,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private fun fitSubtitlesTo(frame: View) {
         val root = findViewById<View>(R.id.player_root)
         if (root.width == 0 || frame.width == 0) return
-        val vr = stereo.on && stereo.view == Stereo3d.View.Vr
-        if (FormFactor.isTv(this) && !vr) {
+        if (FormFactor.isTv(this)) {
             fullScreenSubtitles()
             return
         }
@@ -4237,10 +4213,10 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         }
         root.getLocationInWindow(origin)
         // Where the effects pipeline draws the shape, the frame is the whole view and the picture
-        // a box inside it, which is where the lines belong. A headset's halves stay whole.
+        // a box inside it, which is where the lines belong.
         var pictureWidth = frame.width
         var pictureHeight = frame.height
-        if (!vr && shapeInPipeline()) {
+        if (shapeInPipeline()) {
             videoScale.pictureSize(frame.width, frame.height, pipelineAspect()).let { (width, height) ->
                 at[0] += (frame.width - width) / 2
                 at[1] += (frame.height - height) / 2
@@ -4259,13 +4235,11 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         // taking it off and then adding the position's share on top stacked the two, so on a
         // picture that filled the screen the lines stood clearly higher than on a letterboxed one.
         val params = subtitleView.layoutParams as FrameLayout.LayoutParams
-        // For a headset each eye's half of the picture gets its own copy of the lines.
-        val width = if (vr) (right - left) / 2 else right - left
+        val width = right - left
         val height = (bottom - top).coerceAtLeast(0)
         if (
             params.width == width && params.height == height && subtitleGapBelow == root.height - bottom &&
-            params.leftMargin == left && params.topMargin == top && params.bottomMargin == 0 &&
-            (subtitleTwin != null) == vr
+            params.leftMargin == left && params.topMargin == top && params.bottomMargin == 0
         ) {
             return
         }
@@ -4279,24 +4253,19 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         // Set from inside a layout pass, so the change is posted rather than lost.
         subtitleView.post {
             subtitleView.layoutParams = params
-            if (vr) {
-                twinSubtitles().layoutParams = FrameLayout.LayoutParams(params).apply { leftMargin = left + width }
-            } else {
-                dropSubtitleTwin()
-            }
             applySubtitleStyle()
             liftSubtitles()
         }
     }
 
     /**
-     * A television's subtitles as the layout has them, over the whole screen, once 3D for a
-     * headset is off again. Nothing to do while they already are.
+     * A television's subtitles as the layout has them, over the whole screen. Nothing to do
+     * while they already are.
      */
     private fun fullScreenSubtitles() {
         val params = subtitleView.layoutParams as FrameLayout.LayoutParams
         val margin = resources.getDimensionPixelSize(R.dimen.player_subtitle_bottom)
-        if (subtitleTwin == null && params.width == FrameLayout.LayoutParams.MATCH_PARENT && params.bottomMargin == margin) return
+        if (params.width == FrameLayout.LayoutParams.MATCH_PARENT && params.bottomMargin == margin) return
         subtitleGapBelow = 0
         params.gravity = FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY
         params.width = FrameLayout.LayoutParams.MATCH_PARENT
@@ -4306,33 +4275,13 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         params.bottomMargin = margin
         subtitleView.post {
             subtitleView.layoutParams = params
-            dropSubtitleTwin()
             applySubtitleStyle()
             liftSubtitles()
         }
     }
 
-    /** The right eye's copy of the subtitles, made the first time a headset needs it. */
-    private fun twinSubtitles(): SubtitleView = subtitleTwin ?: SubtitleView(this).also { twin ->
-        twin.setApplyEmbeddedStyles(true)
-        val parent = subtitleView.parent as android.view.ViewGroup
-        parent.addView(twin, parent.indexOfChild(subtitleView) + 1, FrameLayout.LayoutParams(0, 0))
-        twin.visibility = subtitleView.visibility
-        twin.alpha = subtitleView.alpha
-        twin.translationY = subtitleView.translationY
-        twin.setCues(shownCues)
-        subtitleTwin = twin
-    }
-
-    private fun dropSubtitleTwin() {
-        val twin = subtitleTwin ?: return
-        subtitleTwin = null
-        (twin.parent as? android.view.ViewGroup)?.removeView(twin)
-    }
-
-    /** Puts [cues] on screen, in both copies while a headset has two. */
+    /** Puts [cues] on screen. */
     private fun showCues(cues: List<Cue>) {
-        shownCues = cues
         SubtitleScripts.typefaceFor(this, cues)?.let { face ->
             if (face !== subtitleScriptFace) {
                 subtitleScriptFace = face
@@ -4340,7 +4289,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             }
         }
         subtitleView.setCues(cues)
-        subtitleTwin?.setCues(cues)
     }
 
     /** Fits the subtitles again after 3D changed, as the picture's next layout would. */
@@ -4409,12 +4357,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      */
     private fun shapeInPipeline(): Boolean {
         val exo = player ?: return false
-        return stereoPipeline && !videoOnFfmpeg(exo)
+        return effectsPipeline && !videoOnFfmpeg(exo)
     }
 
     /**
-     * The picture's width over height as the pipeline hands it to the shape: one eye's while 3D
-     * is on, pixel shape and rotation included. 0 while the format is not known.
+     * The picture's width over height as the pipeline hands it to the shape:
+     * pixel shape and rotation included. 0 while the format is not known.
      */
     private fun pipelineAspect(): Double {
         val format = player?.videoFormat ?: return 0.0
@@ -4423,7 +4371,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         var width = (format.width * pixel).roundToInt().coerceAtLeast(1)
         var height = format.height
         if (format.rotationDegrees == 90 || format.rotationDegrees == 270) width = height.also { height = width }
-        if (stereo.on) Stereo3d.outputSize(width, height, stereo.layout).let { (w, h) -> width = w; height = h }
         return PictureRotation.turnedAspect(width.toDouble() / height, pictureRotation)
     }
 
@@ -4438,16 +4385,14 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     }
 
     /**
-     * The pipeline's effects: 3D as chosen, then the shape at the view's size. Original adds
+     * The pipeline's effects: rotation as chosen, then the shape at the view's size. Original adds
      * nothing (the last stage fits, which is Original). Fill, Stretch and the fixed shapes are a
      * Media3 `Presentation`, a matrix the last stage folds into the pass it already makes, so a
-     * 1 GB stick pays no extra pass. A headset's pair is shaped per eye by [Stereo3dEffect].
+     * 1 GB stick pays no extra pass.
      */
     private fun pipelineEffects(): List<androidx.media3.common.Effect> {
         val (width, height) = shapeBox()
         val effects = mutableListOf<androidx.media3.common.Effect>()
-        val vr = stereo.on && stereo.view == Stereo3d.View.Vr
-        if (stereo.on) effects += Stereo3dEffect(stereo, videoScale, width, height)
         // Rotate picture: a matrix the last stage folds into the pass it already makes, before
         // the shape, so the turned picture is what is fitted, filled or stretched.
         if (pictureRotation != PictureRotation.NONE) {
@@ -4455,9 +4400,10 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 .setRotationDegrees(PictureRotation.counterClockwise(pictureRotation).toFloat())
                 .build()
         }
-        if (vr || width <= 0 || height <= 0) return effects
-        // Kept within a 4K pair's width, as the 3D shader keeps its output.
-        val (boxWidth, boxHeight) = Stereo3d.boxedSize(width, height)
+        if (width <= 0 || height <= 0) return effects
+        // Kept within 4K so the effects surface fits a 1 GB stick's graphics chip.
+        val (boxWidth, boxHeight) = if (width <= 3840) width to height
+        else 3840 to (height.toLong() * 3840 / width).toInt().coerceAtLeast(1)
         val shape = when {
             videoScale == VideoScale.Fit -> null
             videoScale == VideoScale.Crop -> androidx.media3.effect.Presentation.createForWidthAndHeight(
@@ -4478,7 +4424,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     /** What the pipeline was last handed, so a layout pass that changes nothing sends nothing. */
     private var sentPipelineKey: String? = null
 
-    private fun pipelineKey(box: Pair<Int, Int>): String = "$stereo/$pictureRotation/$videoScale/${box.first}x${box.second}"
+    private fun pipelineKey(box: Pair<Int, Int>): String = "$pictureRotation/$videoScale/${box.first}x${box.second}"
     private var sentShapeBox: Pair<Int, Int>? = null
 
     /** Hands the pipeline [pipelineEffects] when they differ from what it already draws. */
@@ -4649,7 +4595,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
 
     private fun buildPlayer(client: TdlClient): ExoPlayer {
         failurePinned = false
-        stereoPipeline = false
+        effectsPipeline = false
         sentPipelineKey = null
         // A new player starts with both decoders on, so each may switch by itself once again.
         decodersSwitched.clear()
@@ -5590,7 +5536,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 loopHandler.postDelayed(suggestStart, SUGGEST_DELAY_MS)
             }
             hintPlayerVolume()
-            hintStereo()
             // The decoder is known by now: FFmpeg's frames skip the pipeline, so the shape moves.
             renderShape()
             if (videoBackAskedAt == 0L) return
@@ -7219,11 +7164,9 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      * outline is what survives a bright frame, and the optional box is for a busy one.
      */
     private fun applySubtitleStyle() {
-        for (view in listOfNotNull(subtitleView, subtitleTwin)) {
-            view.setFractionalTextSize(subtitleTextFraction())
-            view.setBottomPaddingFraction(subtitleBottomFraction())
-            view.setStyle(SubtitleLook.captionStyle(subtitleStyle, subtitleScriptFace))
-        }
+        subtitleView.setFractionalTextSize(subtitleTextFraction())
+        subtitleView.setBottomPaddingFraction(subtitleBottomFraction())
+        subtitleView.setStyle(SubtitleLook.captionStyle(subtitleStyle, subtitleScriptFace))
     }
 
     /**
@@ -7574,22 +7517,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             // with nothing to reach first (HX16).
             KeyEvent.KEYCODE_TV_ZOOM_MODE -> {
                 if (event.repeatCount == 0) applyScale(videoScale.next())
-                return true
-            }
-            // A remote's 3D key steps 3D: off, one eye, both eyes for a headset or a 3D TV, red and
-            // cyan glasses, off again. The layout is the one in force, else the file's name's, else
-            // side by side (HX16).
-            KeyEvent.KEYCODE_3D_MODE -> {
-                if (event.repeatCount == 0 && stereoOffered()) {
-                    val layout = stereo.layout.takeIf { stereo.on } ?: stereoTagged ?: Stereo3d.Layout.SideBySide
-                    val next = when {
-                        !stereo.on -> Stereo3d(layout, Stereo3d.View.OneEye, stereo.swapEyes)
-                        stereo.view == Stereo3d.View.OneEye -> stereo.copy(view = Stereo3d.View.Vr)
-                        stereo.view == Stereo3d.View.Vr -> stereo.copy(view = Stereo3d.View.RedCyan)
-                        else -> Stereo3d.OFF.copy(view = stereo.view, swapEyes = stereo.swapEyes)
-                    }
-                    applyStereo(next)?.let { why -> showGestureFeedback(why) }
-                }
                 return true
             }
             // The CC and the audio-language keys many remotes carry: the same pickers the row's
@@ -8426,7 +8353,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             undoChip?.hide()
         }
         subtitleView.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
-        subtitleTwin?.visibility = subtitleView.visibility
         downloadChip.visibility = View.GONE
         gestures?.controlsVisible = false
         // The corner window shows the whole picture; back at full size the zoom returns.
@@ -8492,9 +8418,8 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             chapterList = Chapters.listable(chapters, playing?.duration ?: 0L),
             // Only once the chat is known to allow saving: a protected chat's frames stay in it.
             saveFrame = savable == true,
-            // A picture to shape, as for 3D: not while a cast plays it.
-            pictureShape = stereoOffered(),
-            stereo = stereoOffered(),
+            // A picture to shape: not while a cast plays it.
+            pictureShape = pictureOffered(),
             zoomed = zoom.zoomed,
             reportStutter = stutterReportable(),
             copyLinkAtTime = linkAtTimeOffered(),
@@ -8503,7 +8428,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             repeatVideo = true,
             markIntro = skipCtl.canMark,
             removeIntroMark = skipCtl.canMark && skipCtl.hasOwnMark,
-            rotatePicture = stereoOffered(),
+            rotatePicture = pictureOffered(),
             playerVolume = !castUp(),
             brightness = !castUp(),
             addToList = hasMessage(),
@@ -8524,8 +8449,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             bookmarks = hasMessage(),
             chapters = chapters.isNotEmpty(),
             chapterList = Chapters.listable(chapters, playing?.duration ?: 0L),
-            stereo = stereoOffered(),
-            pictureShape = stereoOffered(),
+            pictureShape = pictureOffered(),
             reportStutter = stutterReportable(),
             copyLinkAtTime = linkAtTimeOffered(),
             otherEngine = otherEngineOffered(),
@@ -8533,7 +8457,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             repeatVideo = true,
             markIntro = skipCtl.canMark,
             removeIntroMark = skipCtl.canMark && skipCtl.hasOwnMark,
-            rotatePicture = stereoOffered(),
+            rotatePicture = pictureOffered(),
             playerVolume = !castUp(),
             addToList = hasMessage(),
             loadSubtitleFile = documentPickerAvailable(this@PlayerActivity),
@@ -8542,9 +8466,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         override fun shape() = videoScale
         override fun speed() = playbackSpeed
         override fun skipSilence() = skipSilence
-        override fun stereo() = stereo
-        override fun stereoTagged() = stereoTagged
-        override fun stereoDetail() = stereo.detailText()
         override fun volumeBoost() = volumeBoostOn
         override fun nightMode() = nightModeOn
         override fun soundBypassed() = soundBitstream
@@ -8579,7 +8500,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         override fun setShape(scale: VideoScale) = applyScale(scale)
         override fun setSpeed(speed: Float) = this@PlayerActivity.setSpeed(speed)
         override fun setSkipSilence(on: Boolean) = this@PlayerActivity.setSkipSilence(on)
-        override fun setStereo(next: Stereo3d) = applyStereo(next) to stereo
         override fun setSleep(minutes: Int?) = setSleepTimer(minutes)
         override fun closed() {
             menuOpen = false
@@ -8637,7 +8557,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             PhoneMenuEntry.MarkIntro -> markIntroTap()
             PhoneMenuEntry.RemoveIntroMark -> removeIntroMark()
             // Pages of the panel itself, opened there.
-            PhoneMenuEntry.PictureShape, PhoneMenuEntry.Stereo, PhoneMenuEntry.Speed, PhoneMenuEntry.SleepTimer,
+            PhoneMenuEntry.PictureShape, PhoneMenuEntry.Speed, PhoneMenuEntry.SleepTimer,
             PhoneMenuEntry.RotatePicture, PhoneMenuEntry.PlayerVolume, PhoneMenuEntry.Brightness,
             PhoneMenuEntry.AddBookmark, PhoneMenuEntry.Bookmarks, PhoneMenuEntry.PlaybackDetails,
             PhoneMenuEntry.AddToList, PhoneMenuEntry.Chapters,
@@ -8651,7 +8571,6 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             PlayerMenuEntry.LockScreen -> lockScreen()
             PlayerMenuEntry.PlaybackDetails -> showPlaybackDetails()
             PlayerMenuEntry.StartOver -> startOver()
-            PlayerMenuEntry.Stereo -> showStereo()
             PlayerMenuEntry.PictureInPicture -> enterPictureInPictureNow()
             PlayerMenuEntry.Decoder -> switchDecoderFromMenu()
             PlayerMenuEntry.OtherEngine -> switchEngine()
@@ -9098,49 +9017,23 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         if (outcome != RemedyRunner.ViewerOutcome.Tried) showGestureFeedback(L.playerPassthroughOffFailed)
     }
 
-    /** 3D video is not offered while a cast plays the video. */
-    private fun stereoOffered(): Boolean = cast?.connected != true && cast?.casting != true
+    /** Picture shape and rotation are not offered while a cast plays the video. */
+    private fun pictureOffered(): Boolean = cast?.connected != true && cast?.casting != true
 
     /**
-     * Before the player is first prepared: what the file's name says about 3D, and the effects
-     * pipeline built only for a file that says it is 3D, or when 3D is already on (an episode
-     * that follows in a new player), so turning it on there needs no second start.
+     * Before the player is first prepared: build the effects pipeline up front only when a
+     * picture rotation is already in force (a player rebuilt for a decoder change keeps it).
      */
-    private fun prepareStereo(exo: ExoPlayer) {
-        stereoTagged = Stereo3d.detect(listOf(mediaFileName, mediaCaption, mediaTitle).joinToString(" "))
-        stereoHinted = false
-        if (stereoPipeline) return
-        // A turned picture too: the same video's player built again (a decoder change) keeps it.
-        if (stereo.on || stereoTagged != null || pictureRotation != PictureRotation.NONE) {
-            stereoPipeline = true
+    private fun prepareEffectsPipeline(exo: ExoPlayer) {
+        if (effectsPipeline) return
+        if (pictureRotation != PictureRotation.NONE) {
+            effectsPipeline = true
             // Before the player is attached, so read here rather than through [player].
             val box = shapeBox()
             sentPipelineKey = pipelineKey(box)
             sentShapeBox = box
             exo.setVideoEffects(pipelineEffects())
         }
-    }
-
-    /** Once a video, on its first picture: a file named as 3D says where 3D video is. Nothing changes by itself. */
-    private fun hintStereo() {
-        if (stereoHinted || stereo.on || stereoTagged == null) return
-        stereoHinted = true
-        showGestureFeedback(L.playerStereoFound)
-    }
-
-    private fun showStereo() {
-        showSheet { it.showStereo(stereo, stereoTagged) { next -> applyStereo(next) to stereo } }
-    }
-
-    /**
-     * Why 3D cannot be drawn for the video playing, or null when it can: an HDR picture, whose
-     * colours the shader would wash out, and a video on the app's own (FFmpeg) decoder, whose
-     * frames do not pass through Media3's effects.
-     */
-    private fun stereoBlocked(exo: ExoPlayer): String? {
-        val color = exo.videoFormat?.colorInfo
-        if (color != null && androidx.media3.common.ColorInfo.isTransferHdr(color)) return L.playerStereoNotHdr
-        return if (videoOnFfmpeg(exo)) L.playerStereoNotSoftware else null
     }
 
     /** Whether the picture is on the app's own (FFmpeg) decoder, whose frames skip Media3's effects. */
@@ -9153,48 +9046,13 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     }.getOrDefault(false)
 
     /**
-     * Puts [next] on the picture. A choice that only changes the glasses while 3D is off, or that
-     * the video cannot take ([stereoBlocked]), changes nothing on screen. The first time 3D comes
-     * on in a player without the pipeline, the player is prepared again where it stands, a
-     * moment's wait with the place, the tracks and play or pause kept.
-     *
-     * Returns why 3D could not come on, for the page to say, or null.
-     */
-    private fun applyStereo(next: Stereo3d): String? {
-        val exo = player ?: return null
-        val before = stereo
-        if (next.on && !before.on) {
-            stereoBlocked(exo)?.let { why ->
-                // Kept as a choice of glasses, so a later video can use it.
-                stereo = before.copy(view = next.view, swapEyes = next.swapEyes)
-                return why
-            }
-        }
-        stereo = next
-        // 3D draws for the whole frame, a headset's halves above all: the picture goes back whole.
-        if (next.on) resetZoom(say = false)
-        if (!next.on && !before.on) return null
-        if (stereoPipeline) {
-            sendPipelineEffects()
-        } else if (next.on) {
-            buildPipelineNow(exo)
-        }
-        stereoHinted = true
-        // The shape moves into the pipeline with 3D (and stays there once it is built), and a
-        // headset's two halves take a copy of the subtitles each, and lose it after.
-        renderShape()
-        showGestureFeedback(if (next.on) L.playerStereoOnNow(next.view.label()) else L.playerStereoOffNow)
-        return null
-    }
-
-    /**
      * Builds the effects pipeline in a player that plays without it: it can only be handed over
      * before the player prepares, so the player stops and prepares again where it stood, playing
      * or paused as it was. A tunneled decoder never hands its frames over, so tunneling goes off
      * for this player first.
      */
     private fun buildPipelineNow(exo: ExoPlayer) {
-        stereoPipeline = true
+        effectsPipeline = true
         val at = exo.currentPosition
         val play = exo.playWhenReady
         exo.stop()
@@ -9235,7 +9093,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         val exo = player ?: return null
         pictureRotation = turn
         resetZoom(say = false)
-        if (stereoPipeline) {
+        if (effectsPipeline) {
             sendPipelineEffects()
         } else if (turn != PictureRotation.NONE) {
             buildPipelineNow(exo)
@@ -10258,13 +10116,11 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 gap = (8 * resources.displayMetrics.density).toInt(),
                 tv = tv,
             )
-            for (view in listOfNotNull(subtitleView, subtitleTwin)) {
-                view.animate()
-                    .alpha(if (place.hidden) 0f else 1f)
-                    .translationY(-place.lift.toFloat())
-                    .setDuration(SUBTITLE_LIFT_MS)
-                    .start()
-            }
+            subtitleView.animate()
+                .alpha(if (place.hidden) 0f else 1f)
+                .translationY(-place.lift.toFloat())
+                .setDuration(SUBTITLE_LIFT_MS)
+                .start()
         }
     }
 
@@ -10829,7 +10685,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         )
         override fun classKey() = RemedyFacts.classKey(player, mediaMime.ifBlank { mediaFileName })
         override fun failedRenderer(error: PlaybackException) = RemedyFacts.failedRenderer(player, error)
-        override fun engineInput() = engineInput?.takeIf { engineSwitchOnError && vlcCanTake() && stereo == Stereo3d.OFF }
+        override fun engineInput() = engineInput?.takeIf { engineSwitchOnError && vlcCanTake() }
         override fun engineRunning() = if (vlcEngine != null) {
             EngineDecision(com.tmplayer.data.PlayerEngine.Vlc, engineDecision?.reason ?: EngineReason.Default)
         } else {

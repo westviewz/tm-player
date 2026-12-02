@@ -369,7 +369,7 @@ class ScreenAuditShotsTest {
         shell.noteChatTitles(chats)
         val release = com.tmplayer.data.Release(
             version = "2.0.1",
-            pageUrl = "https://github.com/dracu-lah/TMPlayer/releases/tag/v2.0.1",
+            pageUrl = "https://github.com/westviewz/tm-player/releases/tag/v2.0.1",
             notes = "Downloads leave the cache and live in a folder you choose.",
             assets = mapOf("windows-x64-msi-v2" to com.tmplayer.data.ReleaseAsset("https://x/TMPlayer-2.0.1-windows-x64.msi", size = 155_000_000)),
         )
@@ -447,7 +447,6 @@ class ScreenAuditShotsTest {
                 },
                 AuditScreen("signin-phone", bar = false) { SignInScreen(com.tmplayer.data.AuthState.Phone()) },
                 AuditScreen("signin-qr", bar = false) { SignInScreen(com.tmplayer.data.AuthState.Qr("tg://login?token=abc")) },
-                AuditScreen("tour", bar = false) { com.tmplayer.ui.onboarding.TourOnly(onDone = {}, onSkip = {}) },
                 AuditScreen("onboarding-support", bar = false) { com.tmplayer.ui.onboarding.SupportStepScreen(onOpenPage = {}, onSkip = {}) },
                 stateScreen("state-empty", com.tmplayer.ui.components.UiState.Empty("Nothing here yet.", com.tmplayer.ui.components.StateAction.Refresh)),
                 stateScreen(

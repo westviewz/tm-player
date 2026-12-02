@@ -275,7 +275,7 @@ class MetaScoresTest {
         http.on("query.wikidata.org") { wikidataMatrix }
         assertEquals(
             MetaReply.Ok(listOf(MetaScore(ScoreSource.RottenTomatoes, 83.0), MetaScore(ScoreSource.Metacritic, 73.0))),
-            WikidataApi(http, RateLimiter(0, { clock }, { clock += it }), "TMPlayer/test (+https://tmplayer.org)").scores("tt0133093"),
+            WikidataApi(http, RateLimiter(0, { clock }, { clock += it }), "TMPlayer/test (+https://github.com/westviewz/tm-player)").scores("tt0133093"),
         )
         val request = http.requests.single()
         assertTrue(java.net.URLDecoder.decode(request.url, "UTF-8").contains("wdt:P345 \"tt0133093\""))

@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
 import com.tmplayer.data.MediaItem
-import com.tmplayer.player.Stereo3d
 import com.tmplayer.player.VideoScale
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image as SkImage
@@ -30,7 +29,7 @@ class PlayerMenuPanelShotsTest {
 
     private val status = PlaybackStatus(
         opened = true, durationMs = 2_634_000, positionMs = 1_260_000, bufferedMs = 1_700_000, playing = true, speed = 1.25f,
-        scale = VideoScale.Ratio16x9, stereo = Stereo3d(Stereo3d.Layout.SideBySide),
+        scale = VideoScale.Ratio16x9,
     )
 
     private val tracks = listOf(

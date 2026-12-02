@@ -135,7 +135,7 @@ android {
         // upgrade of the wrong one; nothing here goes to a store. For sideloading, equal codes are
         // what lets somebody who took the universal file swap to the arm64 one without Android
         // refusing it as a downgrade, which an offset scheme would cause in one direction.
-        val tmVersionName = (findProperty("tmVersionName") as String?) ?: "1.2.0"
+        val tmVersionName = (findProperty("tmVersionName") as String?) ?: "1.3.0"
         versionCode = (findProperty("tmVersionCode") as String?)?.toInt() ?: releaseVersionCode(tmVersionName)
         versionName = tmVersionName
 
@@ -168,8 +168,8 @@ android {
             ?: System.getenv("OPENSUBTITLES_API_KEY")
             ?: ""
         buildConfigField("String", "OPENSUBTITLES_API_KEY", "\"$openSubtitlesKey\"")
-        // The key for TMPlayer's subtitle gateway (subs.tmplayer.org), which finds MSone's Malayalam
-        // subtitles. Optional: a build without it does not offer MSone. Set MSONE_GATEWAY_KEY in
+        // The key for the subtitle gateway, which finds MSone's Malayalam subtitles.
+        // Optional: a build without it does not offer MSone. Set MSONE_GATEWAY_KEY in
         // local.properties or the environment; CI takes it from the repository secret.
         val msoneKey = localProps.getProperty("MSONE_GATEWAY_KEY")
             ?: System.getenv("MSONE_GATEWAY_KEY")
@@ -435,7 +435,7 @@ dependencies {
     // own; leanback stays only for the TV player's theme (values-television/themes.xml).
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
-    // Only for 3D video: the anaglyph shader ([Stereo3dEffect]). Nothing goes through it otherwise.
+    // Picture rotation and fixed shapes (ScaleAndRotateTransformation, Presentation). Nothing goes through it otherwise.
     implementation(libs.androidx.media3.effect)
     // The transport controls the system draws for us: notification, lock screen, headset
     // buttons and the Assistant, none of which the app has to lay out itself.
@@ -546,7 +546,7 @@ composeCompiler {
 // included, uploads nothing and needs no account. No SDK is added (the app picks its own, core
 // only), no code is instrumented, and the plugin sends no telemetry of its own.
 sentry {
-    org.set(System.getenv("SENTRY_ORG") ?: "nevil-i0")
+    org.set(System.getenv("SENTRY_ORG") ?: "")
     // The project is the DSN's last path segment, its numeric id, which sentry-cli takes as well
     // as a slug, so nothing but the DSN has to be configured.
     val dsn = localProps.getProperty("SENTRY_DSN") ?: System.getenv("SENTRY_DSN") ?: ""

@@ -318,16 +318,5 @@ fun ShellNotices(state: ShellState, modifier: Modifier = Modifier) {
     }
     if (picking) LanguagePopup(state.settings, onClose = { picking = false })
     if (whatsNew.showing && !playing && !state.updatePopup) WhatsNewPopup(onClose = { whatsNew.showing = false })
-    // The quick tour as a Tips card (R3), once, behind the other notices: not a dialog. Show me
-    // opens the tour over the window (Shell.kt); Not now turns the card off for good.
-    val tour by state.settings.tourState.collectAsState(initial = SettingsStore.TourState.Done)
-    if (SettingsStore.tipsDue(tour) && language == null && !whatsNew.showing && !playing && !state.updatePopup) {
-        val scope = rememberCoroutineScope()
-        com.tmplayer.ui.onboarding.TipsCard(
-            onShow = { scope.launch { runCatching { state.settings.openTour() } } },
-            onDismiss = { scope.launch { runCatching { state.settings.markTourSkipped() } } },
-            modifier = modifier.widthIn(max = 640.dp),
-        )
-    }
 }
 

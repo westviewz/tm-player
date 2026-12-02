@@ -23,7 +23,7 @@ class UpdateFeedTest {
           "version": "1.20.0",
           "versionCode": 12000,
           "published": "2026-10-11T08:00:00Z",
-          "releaseUrl": "https://github.com/dracu-lah/TMPlayer/releases/tag/v1.20.0",
+          "releaseUrl": "https://github.com/westviewz/tm-player/releases/tag/v1.20.0",
           "notes": "  Downloads leave the cache. ",
           "assets": {
             "android-universal": { "url": "https://x/TMPlayer-1.20.0-universal.apk", "sha256": "${"a".repeat(64)}", "size": 52000000 },
@@ -48,7 +48,7 @@ class UpdateFeedTest {
     fun `reads the site's feed`() {
         val release = UpdateFeed.parseFeed(feed)!!
         assertEquals("1.20.0", release.version)
-        assertEquals("https://github.com/dracu-lah/TMPlayer/releases/tag/v1.20.0", release.pageUrl)
+        assertEquals("https://github.com/westviewz/tm-player/releases/tag/v1.20.0", release.pageUrl)
         assertEquals("Downloads leave the cache.", release.notes)
         assertEquals(52000000L, release.assets["android-universal"]?.size)
         assertEquals("a".repeat(64), release.assets["android-universal"]?.sha256)
@@ -67,23 +67,23 @@ class UpdateFeedTest {
     @Test
     fun `reads the GitHub answer into the same shape`() {
         val json = """
-            {"url":"x","html_url":"https://github.com/dracu-lah/TMPlayer/releases/tag/v2.0.1",
+            {"url":"x","html_url":"https://github.com/westviewz/tm-player/releases/tag/v2.0.1",
              "tag_name": "v2.0.1","author":{"html_url":"https://github.com/someone"},
              "assets":[
                {"name":"TMPlayer-2.0.1-windows-x64.msi","size":5,"digest":"sha256:${"d".repeat(64)}",
-                "browser_download_url":"https://github.com/d/r/releases/download/v2.0.1/TMPlayer-2.0.1-windows-x64.msi"},
-               {"browser_download_url":"https://github.com/d/r/releases/download/v2.0.1/tmplayer_2.0.1_amd64.deb"},
-               {"name":"SHA256SUMS-2.0.1.txt","browser_download_url":"https://github.com/d/r/releases/download/v2.0.1/SHA256SUMS-2.0.1.txt"},
-               {"name":"mapping-2.0.1.txt","browser_download_url":"https://github.com/d/r/releases/download/v2.0.1/mapping-2.0.1.txt"}
+                "browser_download_url":"https://github.com/westviewz/tm-player/releases/download/v2.0.1/TMPlayer-2.0.1-windows-x64.msi"},
+               {"browser_download_url":"https://github.com/westviewz/tm-player/releases/download/v2.0.1/tmplayer_2.0.1_amd64.deb"},
+               {"name":"SHA256SUMS-2.0.1.txt","browser_download_url":"https://github.com/westviewz/tm-player/releases/download/v2.0.1/SHA256SUMS-2.0.1.txt"},
+               {"name":"mapping-2.0.1.txt","browser_download_url":"https://github.com/westviewz/tm-player/releases/download/v2.0.1/mapping-2.0.1.txt"}
              ]}
         """.trimIndent()
         val release = UpdateFeed.parseGitHub(json)!!
         assertEquals("2.0.1", release.version)
-        assertEquals("https://github.com/dracu-lah/TMPlayer/releases/tag/v2.0.1", release.pageUrl)
+        assertEquals("https://github.com/westviewz/tm-player/releases/tag/v2.0.1", release.pageUrl)
         assertEquals(setOf("windows-x64-msi-v2", "linux-x64-deb"), release.assets.keys)
         assertEquals("d".repeat(64), release.assets["windows-x64-msi-v2"]?.sha256)
         assertNull(release.assets["linux-x64-deb"]?.sha256)
-        assertEquals("https://github.com/d/r/releases/download/v2.0.1/SHA256SUMS-2.0.1.txt", release.checksumsUrl)
+        assertEquals("https://github.com/westviewz/tm-player/releases/download/v2.0.1/SHA256SUMS-2.0.1.txt", release.checksumsUrl)
         assertNull(UpdateFeed.parseGitHub("{}"))
     }
 
@@ -216,11 +216,11 @@ class UpdateFeedTest {
 
     private fun ghRelease(tag: String, prerelease: Boolean, draft: Boolean = false, state: String = "uploaded") = """
         {"tag_name":"$tag","prerelease":$prerelease,"draft":$draft,
-         "html_url":"https://github.com/dracu-lah/TMPlayer/releases/tag/$tag",
+         "html_url":"https://github.com/westviewz/tm-player/releases/tag/$tag",
          "body":"- One change\n\n| Platform | File |",
          "assets":[{"name":"TMPlayer-${tag.removePrefix("v")}-universal.apk","size":9,"state":"$state",
            "digest":"sha256:${"e".repeat(64)}",
-           "browser_download_url":"https://github.com/dracu-lah/TMPlayer/releases/download/$tag/TMPlayer-${tag.removePrefix("v")}-universal.apk"}]}
+           "browser_download_url":"https://github.com/westviewz/tm-player/releases/download/$tag/TMPlayer-${tag.removePrefix("v")}-universal.apk"}]}
     """.trimIndent()
 
     private val list = "[" + listOf(
@@ -246,103 +246,6 @@ class UpdateFeedTest {
         val uploading = "[" + ghRelease("v1.28.2-beta.12", prerelease = true, state = "starter") + "," +
             ghRelease("v1.28.2-beta.10", prerelease = true) + "]"
         assertEquals("1.28.2-beta.10", UpdateFeed.parseGitHubList(uploading)!!.version)
-    }
-
-    @Test
-    fun `the newer of the release and the test version is chosen, a tie going to the release`() {
-        val stable = Release("1.28.1", "s")
-        val beta = Release("1.28.2-beta.1", "b")
-        assertEquals(beta, UpdateFeed.choose(stable, beta))
-        assertEquals(stable, UpdateFeed.choose(stable, null))
-        assertEquals(beta, UpdateFeed.choose(null, beta))
-        assertNull(UpdateFeed.choose(null, null))
-        val final = Release("1.28.2", "f")
-        assertEquals(final, UpdateFeed.choose(final, beta))
-        assertEquals(final, UpdateFeed.choose(final, Release("1.28.2", "github")))
-    }
-
-    @Test
-    fun `without test versions only the stable sources are asked`() {
-        val asked = mutableListOf<String>()
-        val release = UpdateFeed.newest("t", testVersions = false) { url, _ ->
-            asked += url
-            UpdateFeed.Answer(200, """{"tag_name":"v1.20.0"}""")
-        }
-        assertEquals("1.20.0", release.version)
-        assertEquals(listOf(UpdateFeed.FEED_URL), asked)
-    }
-
-    @Test
-    fun `with test versions the release list is asked too and the newer wins`() {
-        val asked = mutableListOf<String>()
-        val release = UpdateFeed.newest("t", testVersions = true) { url, headers ->
-            asked += url
-            assertEquals("t", headers["User-Agent"])
-            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, """{"tag_name":"v1.20.0"}""") else UpdateFeed.Answer(200, list)
-        }
-        assertEquals("1.28.2-beta.10", release.version)
-        assertEquals(listOf(UpdateFeed.FEED_URL, UpdateFeed.GITHUB_RELEASES), asked)
-
-        assertEquals(
-            "1.28.2",
-            UpdateFeed.newest("t", testVersions = true) { url, _ ->
-                if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, """{"tag_name":"v1.28.2"}""") else UpdateFeed.Answer(200, list)
-            }.version,
-        )
-    }
-
-    @Test
-    fun `a release list that cannot be read costs only the test versions`() {
-        val release = UpdateFeed.newest("t", testVersions = true) { url, _ ->
-            if (url == UpdateFeed.FEED_URL) UpdateFeed.Answer(200, """{"tag_name":"v1.20.0"}""") else UpdateFeed.Answer(403, "")
-        }
-        assertEquals("1.20.0", release.version)
-
-        val fromList = UpdateFeed.newest("t", testVersions = true) { url, _ ->
-            when (url) {
-                UpdateFeed.FEED_URL -> throw java.io.IOException("offline")
-                UpdateFeed.GITHUB_RELEASES -> UpdateFeed.Answer(200, list)
-                else -> UpdateFeed.Answer(500, "")
-            }
-        }
-        assertEquals("1.28.2-beta.10", fromList.version)
-    }
-
-    @Test
-    fun `the updater asks for test versions only when the setting is on`() = runBlocking {
-        val wanted = mutableListOf<Boolean>()
-        var on = false
-        Updates.configure(installedVersion = "1.28.1", testVersions = { on })
-        Updates.fetch = { tests ->
-            wanted += tests
-            if (tests) UpdateFeed.parseGitHubList(list)!! else Release("1.28.1", "s")
-        }
-        Updates.check(quiet = true)
-        assertEquals(UpdateState.Idle, Updates.state.value)
-
-        on = true
-        Updates.testVersionsSwitched(on = true, skipped = "")
-        assertEquals("1.28.2-beta.10", (Updates.state.value as UpdateState.Available).release.version)
-
-        // Off takes the test version back at once, and the stable answer has nothing newer.
-        on = false
-        Updates.testVersionsSwitched(on = false, skipped = "")
-        assertEquals(UpdateState.Idle, Updates.state.value)
-        assertEquals(listOf(false, true, false), wanted)
-    }
-
-    @Test
-    fun `a test version installed is updated by its release whatever the setting`() = runBlocking {
-        Updates.configure(installedVersion = "1.28.2-beta.10", testVersions = { false })
-        Updates.fetch = { Release("1.28.2", "f") }
-        Updates.check(quiet = true)
-        assertEquals("1.28.2", (Updates.state.value as UpdateState.Available).release.version)
-
-        // And an older release is no news to it.
-        Updates.skip()
-        Updates.fetch = { Release("1.28.1", "s") }
-        Updates.check(quiet = true)
-        assertEquals(UpdateState.Idle, Updates.state.value)
     }
 
     // ---- the state the side bar reads ---------------------------------------------------------

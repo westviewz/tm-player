@@ -473,9 +473,6 @@ private class PromoMoreHost(override val tv: Boolean) : com.tmplayer.player.Play
     override fun shape() = shape
     override fun speed() = speed
     override fun skipSilence() = false
-    override fun stereo() = com.tmplayer.player.Stereo3d.OFF
-    override fun stereoTagged(): com.tmplayer.player.Stereo3d.Layout? = null
-    override fun stereoDetail(): String? = null
     override fun volumeBoost() = boost
     override fun nightMode() = false
     override fun evenVolume() = true
@@ -499,7 +496,6 @@ private class PromoMoreHost(override val tv: Boolean) : com.tmplayer.player.Play
         this.speed = speed
     }
     override fun setSkipSilence(on: Boolean) = Unit
-    override fun setStereo(next: com.tmplayer.player.Stereo3d) = null to next
     override fun setSleep(minutes: Int?) = Unit
     override fun closed() = Unit
 }

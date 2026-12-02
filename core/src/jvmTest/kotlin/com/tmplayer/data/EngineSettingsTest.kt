@@ -60,7 +60,6 @@ class EngineSettingsTest {
         assertNull(EngineSelector.afterFailure(input, exo, EngineFailure.Source, switches = 0))
         assertNull(EngineSelector.afterFailure(input, EngineDecision(PlayerEngine.Vlc, EngineReason.SwitchedAfterFailure), EngineFailure.Decoder, 0))
         assertNull(EngineSelector.afterFailure(input.copy(choice = EngineChoice.ExoPlayer), exo, EngineFailure.Decoder, 0))
-        assertNull(EngineSelector.afterFailure(input.copy(stereo3d = true), exo, EngineFailure.Decoder, 0))
         // The sheet offers the other engine either way, VLC only with its library.
         assertEquals(PlayerEngine.Vlc, EngineSelector.toOffer(input, PlayerEngine.ExoPlayer))
         assertNull(EngineSelector.toOffer(input.copy(vlcAvailable = false), PlayerEngine.ExoPlayer))

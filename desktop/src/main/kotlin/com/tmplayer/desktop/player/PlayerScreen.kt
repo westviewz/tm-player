@@ -88,7 +88,6 @@ import com.tmplayer.data.DownloadRunner
 import com.tmplayer.data.OfflineDownloads
 import com.tmplayer.player.PictureZoom
 import com.tmplayer.player.PlaybackSpeed
-import com.tmplayer.player.Stereo3d
 import com.tmplayer.player.SeekUndo
 import com.tmplayer.player.SleepTimer
 import com.tmplayer.player.SpeedMemory
@@ -152,7 +151,7 @@ internal data class Flash(val kind: Kind, val text: String, val id: Long) {
     enum class Kind { SeekBack, SeekForward, Text, Volume }
 }
 
-internal enum class MenuPage { Main, Audio, Subtitles, Speed, Shape, Sleep, Options, SubtitleStyle, Bookmarks, Copies, Stereo, ChatSubtitles, Chapters }
+internal enum class MenuPage { Main, Audio, Subtitles, Speed, Shape, Sleep, Options, SubtitleStyle, Bookmarks, Copies, ChatSubtitles, Chapters }
 
 /** Where an open menu hangs: at the cursor for a right click, or under a button. */
 internal data class MenuAt(val page: MenuPage, val anchor: Anchor, val at: Offset = Offset.Zero) {
@@ -175,7 +174,7 @@ internal data class MenuAt(val page: MenuPage, val anchor: Anchor, val at: Offse
         MenuPage.Subtitles -> if (anchor == Anchor.Subtitles) null else MenuPage.Main
         MenuPage.Speed -> if (anchor == Anchor.Speed) null else MenuPage.Main
         MenuPage.Sleep, MenuPage.Chapters -> MenuPage.Options
-        MenuPage.Options, MenuPage.Shape, MenuPage.Bookmarks, MenuPage.Copies, MenuPage.Stereo -> MenuPage.Main
+        MenuPage.Options, MenuPage.Shape, MenuPage.Bookmarks, MenuPage.Copies -> MenuPage.Main
         MenuPage.SubtitleStyle -> if (anchor == Anchor.Subtitles) MenuPage.Subtitles else MenuPage.Main
         MenuPage.ChatSubtitles -> MenuPage.Subtitles
     }
@@ -633,9 +632,9 @@ private class PlayerSession(
         return PictureZoom.Frame(box.width.toFloat(), box.height.toFloat(), width.toFloat(), height.toFloat()).takeIf { it.valid }
     }
 
-    /** Only over this computer's own picture while it plays: not a cast, not 3D, not locked. */
+    /** Only over this computer's own picture while it plays: not a cast, not locked. */
     fun zoomAllowed(): Boolean =
-        phase == Phase.Playing && !screenLocked && activeEngine === engine.local && !status.stereo.on && status.videoWidth > 0
+        phase == Phase.Playing && !screenLocked && activeEngine === engine.local && status.videoWidth > 0
 
     /** [next], held inside the picture, to mpv; [say] puts the figure up ("Zoom 135%"). */
     fun applyZoom(next: PictureZoom, say: Boolean) {
@@ -940,21 +939,6 @@ private class PlayerSession(
         engine.setVolumeBoost(on)
         showFlash(Flash.Kind.Text, if (on) L.playerVolumeBoostOn else L.playerVolumeBoostOff)
         playerScope.launch { runCatching { settings.setVolumeBoost(on) } }
-    }
-
-    /**
-     * The menu's 3D video page: the layout, the glasses and the eyes, each applied as it is
-     * picked with the page left open. A colour picked while 3D is off only waits as the choice.
-     */
-    fun setStereo(next: Stereo3d) {
-        val before = status.stereo
-        // 3D draws for the whole picture: the zoom goes before it comes on.
-        if (next.on) resetZoom(say = false)
-        engine.setStereo3d(next)
-        when {
-            next.on && (!before.on || next.view != before.view) -> showFlash(Flash.Kind.Text, L.playerStereoOnNow(stereoGlassesLabel(next.view)))
-            !next.on && before.on -> showFlash(Flash.Kind.Text, L.playerStereoOffNow)
-        }
     }
 
     /** The menu's Night mode: switched on the sound already playing, and kept for every video. */
@@ -1629,7 +1613,6 @@ private class PlayerSession(
             MenuAction.ToggleVolumeBoost -> toggleVolumeBoost()
             MenuAction.ToggleNightMode -> toggleNightMode()
             MenuAction.ToggleRepeatVideo -> toggleRepeatVideo()
-            is MenuAction.Stereo -> setStereo(action.stereo)
             is MenuAction.Sleep -> setSleepTimer(action.minutes)
             is MenuAction.Chapter -> {
                 jumpTo(action.startMs)
@@ -2618,13 +2601,6 @@ private fun PlayerSession.Opening() {
         restoreRememberedSubtitle(item)
         // A video whose pieces stop at a gap says so as it starts.
         current.notice?.let { showFlash(Flash.Kind.Text, it) }
-        // A file named as 3D says how to watch it, once, unless 3D is on already: never turned
-        // on by itself, since without glasses the picture is two pictures or tinted.
-        if (current.notice == null && !engine.state.value.stereo.on &&
-            Stereo3d.detect(listOf(item.title, item.fileName, item.caption).joinToString(" ")) != null
-        ) {
-            showFlash(Flash.Kind.Text, s.playerStereoFound)
-        }
         if (start > 0 && !reopening) resumedFrom = start
         onPlayingItemChanged(item)
         refocus()

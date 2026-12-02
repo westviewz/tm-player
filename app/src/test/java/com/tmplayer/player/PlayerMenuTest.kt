@@ -136,7 +136,6 @@ class PlayerMenuTest {
             bookmarks = true,
             chapters = true,
             chapterList = true,
-            stereo = true,
             pictureShape = true,
             reportStutter = true,
             copyLinkAtTime = true,
@@ -167,7 +166,6 @@ class PlayerMenuTest {
                 bookmarks = true,
                 chapters = true,
                 chapterList = true,
-                stereo = true,
                 pictureShape = true,
                 reportStutter = true,
                 copyLinkAtTime = true,
@@ -187,9 +185,8 @@ class PlayerMenuTest {
 
     @Test
     fun `rotate picture follows the shapes and player volume sits above the boost, neither on a cast`() {
-        val tv = PlayerMenu.tvEntries(pictureInPicture = true, pictureShape = true, stereo = true, rotatePicture = true, playerVolume = true)
+        val tv = PlayerMenu.tvEntries(pictureInPicture = true, pictureShape = true, rotatePicture = true, playerVolume = true)
         assertEquals(tv.indexOf(PlayerMenuEntry.PictureShape) + 1, tv.indexOf(PlayerMenuEntry.RotatePicture))
-        assertEquals(tv.indexOf(PlayerMenuEntry.RotatePicture) + 1, tv.indexOf(PlayerMenuEntry.Stereo))
         assertEquals(tv.indexOf(PlayerMenuEntry.VolumeBoost) - 1, tv.indexOf(PlayerMenuEntry.PlayerVolume))
         val phone = PlayerMenu.phoneEntries(true, true, true, true, pictureShape = true, rotatePicture = true, playerVolume = true)
         assertEquals(phone.indexOf(PhoneMenuEntry.VolumeBoost) - 1, phone.indexOf(PhoneMenuEntry.PlayerVolume))
@@ -198,18 +195,6 @@ class PlayerMenuTest {
         val cast = PlayerMenu.tvEntries(pictureInPicture = true)
         assertFalse(PlayerMenuEntry.RotatePicture in cast)
         assertFalse(PlayerMenuEntry.PlayerVolume in cast)
-    }
-
-    @Test
-    fun `3D video sits by the picture's own lines and only for a picture`() {
-        assertFalse(PlayerMenuEntry.Stereo in PlayerMenu.tvEntries(pictureInPicture = true))
-        val tv = PlayerMenu.tvEntries(pictureInPicture = true, stereo = true)
-        assertEquals(tv.indexOf(PlayerMenuEntry.SleepTimer) + 1, tv.indexOf(PlayerMenuEntry.Stereo))
-        val shaped = PlayerMenu.tvEntries(pictureInPicture = true, stereo = true, pictureShape = true)
-        assertEquals(shaped.indexOf(PlayerMenuEntry.PictureShape) + 1, shaped.indexOf(PlayerMenuEntry.Stereo))
-        val phone = PlayerMenu.phoneEntries(true, true, true, true, pictureShape = true, stereo = true)
-        assertEquals(phone.indexOf(PhoneMenuEntry.PictureShape) + 1, phone.indexOf(PhoneMenuEntry.Stereo))
-        assertFalse(PhoneMenuEntry.Stereo in PlayerMenu.phoneEntries(true, true, true, true))
     }
 
     @Test
@@ -257,7 +242,7 @@ class PlayerMenuTest {
                 passthroughOff = true,
             ),
         )
-        assertEquals(PhoneMenuEntry.entries.toSet(), PlayerMenu.phoneEntries(true, true, true, true, paused = true, bookmarks = true, chapters = true, chapterList = true, saveFrame = true, pictureShape = true, stereo = true, zoomed = true, reportStutter = true, copyLinkAtTime = true, otherEngine = true, repeatVideo = true, markIntro = true, removeIntroMark = true, rotatePicture = true, playerVolume = true, brightness = true, addToList = true, airPlay = true, decoder = true, passthroughOff = true).toSet())
+        assertEquals(PhoneMenuEntry.entries.toSet(), PlayerMenu.phoneEntries(true, true, true, true, paused = true, bookmarks = true, chapters = true, chapterList = true, saveFrame = true, pictureShape = true, zoomed = true, reportStutter = true, copyLinkAtTime = true, otherEngine = true, repeatVideo = true, markIntro = true, removeIntroMark = true, rotatePicture = true, playerVolume = true, brightness = true, addToList = true, airPlay = true, decoder = true, passthroughOff = true).toSet())
     }
 
     @Test
@@ -302,7 +287,7 @@ class PlayerMenuTest {
     fun `the phone's and the television's lines share the panel's names`() {
         // The panel maps both by name onto one set of lines, so a new entry needs a line there.
         val names = (PhoneMenuEntry.entries.map { it.name } + PlayerMenuEntry.entries.map { it.name }).toSet()
-        assertTrue(names.containsAll(listOf("LockScreen", "PictureShape", "Speed", "Stereo", "SleepTimer", "Bookmarks")))
+        assertTrue(names.containsAll(listOf("LockScreen", "PictureShape", "Speed", "SleepTimer", "Bookmarks")))
     }
 
     @Test
@@ -469,7 +454,6 @@ class PlayerMenuTest {
         bookmarks = true,
         chapters = true,
         chapterList = true,
-        stereo = true,
         pictureShape = true,
         reportStutter = true,
         copyLinkAtTime = true,
@@ -498,7 +482,7 @@ class PlayerMenuTest {
             all.filter { PlayerMenu.groupOf(it) == PlayerMenuGroup.Top }.drop(1),
         )
         assertEquals(
-            listOf(PlayerMenuEntry.PictureShape, PlayerMenuEntry.RotatePicture, PlayerMenuEntry.Stereo, PlayerMenuEntry.PictureInPicture),
+            listOf(PlayerMenuEntry.PictureShape, PlayerMenuEntry.RotatePicture, PlayerMenuEntry.PictureInPicture),
             all.filter { PlayerMenu.groupOf(it) == PlayerMenuGroup.Picture },
         )
         assertEquals(

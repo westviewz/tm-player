@@ -78,38 +78,6 @@ object UpdateFeed {
         return parseGitHub(askGitHub(GITHUB_LATEST, headers, get)) ?: throw UpdateFailure(L.updateNoVersion)
     }
 
-    /**
-     * The release to offer: [latest], and with [testVersions] on also the newest of GitHub's
-     * release list, pre-releases included, whichever of the two is newer ([choose]). A list that
-     * cannot be read costs only the test versions: the stable answer still comes back, and only
-     * when neither answered is the stable source's failure thrown.
-     */
-    fun newest(
-        userAgent: String,
-        testVersions: Boolean,
-        get: (url: String, headers: Map<String, String>) -> Answer = ::httpGet,
-    ): Release {
-        if (!testVersions) return latest(userAgent, get)
-        val stable = runCatching { latest(userAgent, get) }
-        val test = runCatching {
-            parseGitHubList(askGitHub(GITHUB_RELEASES, mapOf("User-Agent" to userAgent), get))
-        }
-        test.exceptionOrNull()?.let { Logger.w(TAG, "Test versions unavailable: ${it.message}") }
-        return choose(stable.getOrNull(), test.getOrNull())
-            ?: throw (stable.exceptionOrNull() ?: UpdateFailure(L.updateNoVersion))
-    }
-
-    /**
-     * The newer of the stable answer and the newest test version. A tie goes to the stable one,
-     * which comes from the site's feed with its notes written for the popup.
-     */
-    fun choose(stable: Release?, test: Release?): Release? = when {
-        stable == null -> test
-        test == null -> stable
-        compare(test.version, stable.version) > 0 -> test
-        else -> stable
-    }
-
     /** A GET to GitHub's API: its body, or [UpdateFailure] with the sentence for the viewer. */
     private fun askGitHub(
         url: String,

@@ -129,8 +129,8 @@ class WhatsNewTvFocusTest {
         rule.onNodeWithText(L.whatsnewSectionAccount).assertExists()
         rule.onNodeWithText(L.whatsnewLineTvSeek).assertExists()
         rule.onNodeWithText(L.whatsnewLineAccountTv).assertExists()
-        rule.onAllNodesWithText(L.whatsnewLineAccount).assertCountEquals(0)
-        rule.onAllNodesWithText(L.whatsnewLineSettingsTablet).assertCountEquals(0)
+        rule.onAllNodesWithText(L.whatsnewLineNavPill).assertCountEquals(0)
+        rule.onAllNodesWithText(L.whatsnewLineHomeChips).assertCountEquals(0)
         rule.onAllNodesWithText(L.whatsnewLineDesktopKeys).assertCountEquals(0)
     }
 
@@ -141,7 +141,7 @@ class WhatsNewTvFocusTest {
         // Nothing asks for the remote on touch (the test window is not in touch mode, so the
         // platform's own first focus may land on the first button, but never the asked-for Close).
         closeButton.assertIsNotFocused()
-        rule.onNodeWithText(L.whatsnewLineAccount).assertExists()
+        rule.onNodeWithText(L.whatsnewLineNavPill).assertExists()
         rule.onAllNodesWithText(L.whatsnewLineTvSeek).assertCountEquals(0)
     }
 }

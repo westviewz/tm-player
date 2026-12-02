@@ -62,7 +62,7 @@ cmd_start() {
 cmd_fetch_msi() {
   local run_id="$1" tmp
   tmp="$(mktemp -d)"
-  run gh run download "$run_id" -R dracu-lah/TMPlayer -n tmplayer-desktop-windows -D "$tmp"
+  run gh run download "$run_id" -R westviewz/tm-player -n tmplayer-desktop-windows -D "$tmp"
   local msi; msi=$(find "$tmp" -name '*.msi' | head -1)
   [[ -n "$msi" ]] || { echo "no .msi in the artifact ($tmp)" >&2; exit 1; }
   cmd_copy_msi "$msi"

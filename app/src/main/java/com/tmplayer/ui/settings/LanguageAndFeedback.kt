@@ -159,36 +159,6 @@ fun LanguageNoticeCard(language: String, onKeep: () -> Unit, onChange: () -> Uni
 }
 
 /**
- * The page and, under it, the Tips card ([com.tmplayer.ui.onboarding.TipsCard]) in a row of its own
- * (D-1): the page shrinks by the card's height rather than the card covering its bottom edge.
- * [offer] is whether the card is due and allowed; [hintUp] is true while the television's browse hint is on screen or still to come, and
- * holds the card back so the two never show together. The card appears the moment the hint is gone.
- */
-@Composable
-fun TourOfferFrame(
-    offer: Boolean,
-    hintUp: Boolean,
-    card: @Composable (Modifier) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Column(modifier) {
-        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        if (offer && !hintUp) {
-            val tv = !isTouch()
-            card(
-                Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = if (tv) 48.dp else 16.dp, vertical = if (tv) 16.dp else 8.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = if (tv) 1100.dp else 520.dp)
-                    .fillMaxWidth(),
-            )
-        }
-    }
-}
-
-/**
  * "What's new": the bundled highlights of [WhatsNew.VERSION], on the first run of that version and
  * from Settings, grouped under headings and limited to the lines for this device's form (a TV is
  * told about its remote, a phone about touch). "Full changelog" opens the site's changelog, or its

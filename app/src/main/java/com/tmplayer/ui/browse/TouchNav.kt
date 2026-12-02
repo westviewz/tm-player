@@ -1144,10 +1144,8 @@ private fun AccountMovedHint(open: Boolean, blocked: Boolean) {
     val context = LocalContext.current
     val settings = remember(context) { com.tmplayer.data.SettingsStore(context) }
     val s = LocalStrings.current
-    val tour by settings.tourState.collectAsStateWithLifecycle(initialValue = null)
     var gone by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) gone = true }
-    if (tour != com.tmplayer.data.SettingsStore.TourState.Done) return
     LaunchedEffect(Unit) {
         delay(MOVED_HINT_MS)
         gone = true

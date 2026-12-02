@@ -30,8 +30,6 @@ enum class EngineReason {
     /** VLC was wanted (picked, listed or learned) but its native library is not on this device. */
     VlcUnavailable,
 
-    /** The 3D view is on: it is drawn on ExoPlayer's picture, so the device decoder keeps it. */
-    Stereo3d,
 
     /** The device is on the known device list ([KnownDevices]). */
     KnownDevice,
@@ -109,8 +107,6 @@ data class EngineInput(
     val device: DeviceFacts,
     val history: EngineHistory = EngineHistory.None,
     val video: VideoFacts = VideoFacts(),
-    /** The 3D view is on for this video. */
-    val stereo3d: Boolean = false,
     /** libVLC's native library loaded on this device (false on a wrong ABI or a build without it). */
     val vlcAvailable: Boolean = false,
     /** The known device list: [KnownDevices.effective] of the feed's, or the shipped one. */
@@ -163,7 +159,6 @@ object EngineSelector {
     const val SWITCHES_PER_VIDEO = 1
 
     fun choose(input: EngineInput): EngineDecision {
-        if (input.stereo3d) return EngineDecision(PlayerEngine.ExoPlayer, EngineReason.Stereo3d, DecoderHint.Device)
         when (input.choice) {
             EngineChoice.ExoPlayer -> return EngineDecision(PlayerEngine.ExoPlayer, EngineReason.UserChoice)
             EngineChoice.Vlc -> return vlcOr(input, EngineReason.UserChoice)
@@ -193,7 +188,7 @@ object EngineSelector {
         if (failure != EngineFailure.Decoder) return null
         if (switches >= SWITCHES_PER_VIDEO) return null
         if (running.engine != PlayerEngine.ExoPlayer) return null
-        if (input.stereo3d || !input.vlcAvailable) return null
+        if (!input.vlcAvailable) return null
         if (vlcCrashedHere(input)) return null
         return EngineDecision(PlayerEngine.Vlc, EngineReason.SwitchedAfterFailure)
     }
@@ -203,7 +198,7 @@ object EngineSelector {
 
     /** The other engine for the status sheet to offer after [running] failed, or null when there is none. */
     fun toOffer(input: EngineInput, running: PlayerEngine): PlayerEngine? = when (running) {
-        PlayerEngine.ExoPlayer -> if (input.vlcAvailable && !input.stereo3d) PlayerEngine.Vlc else null
+        PlayerEngine.ExoPlayer -> if (input.vlcAvailable) PlayerEngine.Vlc else null
         PlayerEngine.Vlc -> PlayerEngine.ExoPlayer
     }
 

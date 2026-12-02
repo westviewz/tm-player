@@ -22,7 +22,6 @@ class EngineSelectorTest {
         val choice: EngineChoice,
         val device: DeviceFacts,
         val history: EngineHistory = EngineHistory.None,
-        val stereo3d: Boolean = false,
         val vlc: Boolean = true,
         val mime: String? = null,
         val engine: PlayerEngine,
@@ -41,9 +40,6 @@ class EngineSelectorTest {
         Row("user ExoPlayer after failures", EngineChoice.ExoPlayer, pixel, exoTwice, engine = ExoPlayer, reason = EngineReason.UserChoice),
         Row("user VLC", EngineChoice.Vlc, pixel, engine = Vlc, reason = EngineReason.UserChoice),
         Row("user VLC, no library", EngineChoice.Vlc, pixel, vlc = false, engine = ExoPlayer, reason = EngineReason.VlcUnavailable),
-        Row("3D over automatic on a known device", EngineChoice.Automatic, tanix, stereo3d = true, engine = ExoPlayer, reason = EngineReason.Stereo3d, decoder = DecoderHint.Device),
-        Row("3D over the user's VLC", EngineChoice.Vlc, pixel, stereo3d = true, engine = ExoPlayer, reason = EngineReason.Stereo3d, decoder = DecoderHint.Device),
-        Row("3D over learned VLC", EngineChoice.Automatic, pixel, exoTwice, stereo3d = true, engine = ExoPlayer, reason = EngineReason.Stereo3d, decoder = DecoderHint.Device),
         Row("ExoPlayer failed once", EngineChoice.Automatic, pixel, EngineHistory(exoPlayerFailures = 1), engine = ExoPlayer, reason = EngineReason.Default),
         Row("ExoPlayer failed twice", EngineChoice.Automatic, pixel, exoTwice, engine = Vlc, reason = EngineReason.DeviceHistory),
         Row("ExoPlayer failed twice, no VLC", EngineChoice.Automatic, pixel, exoTwice, vlc = false, engine = ExoPlayer, reason = EngineReason.VlcUnavailable),
@@ -55,7 +51,7 @@ class EngineSelectorTest {
     fun decisionTable() {
         for (row in table) {
             val decision = EngineSelector.choose(
-                EngineInput(row.choice, row.device, row.history, VideoFacts(row.mime), row.stereo3d, row.vlc),
+                EngineInput(row.choice, row.device, row.history, VideoFacts(row.mime), row.vlc),
             )
             assertEquals(row.engine, decision.engine, row.name)
             assertEquals(row.reason, decision.reason, row.name)
@@ -116,10 +112,8 @@ class EngineSelectorTest {
         assertNull(EngineSelector.afterFailure(auto, exo, EngineFailure.Other, 0))
         assertNull(EngineSelector.afterFailure(auto.copy(choice = EngineChoice.ExoPlayer), exo, EngineFailure.Decoder, 0), "user choice wins")
         assertNull(EngineSelector.afterFailure(auto.copy(vlcAvailable = false), exo, EngineFailure.Decoder, 0))
-        assertNull(EngineSelector.afterFailure(auto.copy(stereo3d = true), exo, EngineFailure.Decoder, 0))
         assertEquals(Vlc, EngineSelector.toOffer(auto, ExoPlayer))
         assertNull(EngineSelector.toOffer(auto.copy(vlcAvailable = false), ExoPlayer))
-        assertNull(EngineSelector.toOffer(auto.copy(stereo3d = true), ExoPlayer))
     }
 
     /**

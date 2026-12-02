@@ -43,7 +43,7 @@ class MsoneTest {
     private val http = FakeHttp()
     private val store = OnlineSubtitlesStore(File(dir, "online.properties"))
     private val cache = SubtitleCache(File(dir, "cache"), now = { clock })
-    private val online = OnlineSubtitles("k", store, cache, "1.0.0", http, now = { clock }, sleep = { clock += it }, msoneKey = "gateway-key")
+    private val online = OnlineSubtitles("k", store, cache, "1.0.0", http, now = { clock }, sleep = { clock += it }, msoneKey = "gateway-key", msoneBase = "https://subs.example.invalid")
 
     private fun json(code: Int, body: String, headers: Map<String, String> = emptyMap()) =
         HttpResponse(code, headers, body.toByteArray())

@@ -38,7 +38,6 @@ import com.tmplayer.ui.browse.SetupOffline
 import com.tmplayer.ui.nav.BackStack
 import com.tmplayer.ui.nav.LocalBackStack
 import com.tmplayer.ui.onboarding.SetupFlowEffects
-import com.tmplayer.ui.onboarding.TipsCard
 import com.tmplayer.ui.theme.TmMaterialTheme
 import com.tmplayer.ui.theme.TmSchemes
 import kotlinx.coroutines.flow.first
@@ -182,44 +181,9 @@ class OneQuestionSetupTest {
         }
     }
 
-    @Test
-    fun `the Tips card is a card, Show me opens the tour and Not now turns it off`() = runComposeUiTest {
-        var shown = 0
-        var dismissed = 0
-        setContent {
-            TmMaterialTheme(dark = true) {
-                Box(Modifier.size(900.dp, 300.dp)) { TipsCard(onShow = { shown++ }, onDismiss = { dismissed++ }) }
-            }
-        }
-        waitForIdle()
-        onNode(hasText("Tips")).assertExists()
-        onNode(hasText("Take a quick tour?")).assertDoesNotExist()
-        onNode(hasText("Show me") and hasClickAction()).performClick()
-        onNode(hasText("Not now") and hasClickAction()).performClick()
-        assertEquals(1, shown)
-        assertEquals(1, dismissed)
-        for (dark in listOf(true, false)) {
-            frame("tips-card-${if (dark) "dark" else "light"}", 900, 300, dark) { TipsCard(onShow = {}, onDismiss = {}) }
-        }
-    }
-
-    /** Esc on the desktop goes back a page; only a remote's Back is "Not now", or one stray key turns the card off for good. */
-    @Test
-    fun `Esc on the desktop does not dismiss the Tips card`() = runComposeUiTest {
-        var dismissed = 0
-        val stack = BackStack()
-        setContent {
-            CompositionLocalProvider(LocalBackStack provides stack) {
-                TmMaterialTheme(dark = true) {
-                    Box(Modifier.size(900.dp, 300.dp)) { TipsCard(onShow = {}, onDismiss = { dismissed++ }) }
-                }
-            }
-        }
-        waitForIdle()
-        assertFalse("nobody on the back stack wants Esc", stack.canGoBack)
-        assertFalse(stack.handleBack())
-        assertEquals(0, dismissed)
-    }
+    /**
+     * Esc on the desktop goes back a page.
+     */
 
     // What runs beside the question.
 

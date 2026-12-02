@@ -9,7 +9,7 @@ class OpenExternalTest {
 
     @Test
     fun `each OS has its own opener`() {
-        val url = "https://github.com/dracu-lah/TMPlayer/releases?a=1&b=2"
+        val url = "https://github.com/westviewz/tm-player/releases?a=1&b=2"
         // One argument, so the & in a URL is never read by a shell.
         assertEquals(listOf("rundll32", "url.dll,FileProtocolHandler", url), OpenExternal.command("windows", url))
         assertEquals(listOf("open", url), OpenExternal.command("macos", url))

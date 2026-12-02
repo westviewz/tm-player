@@ -131,9 +131,6 @@ interface PlayerMoreHost {
     fun zoomDetail(): String? = null
     fun speed(): Float
     fun skipSilence(): Boolean
-    fun stereo(): Stereo3d
-    fun stereoTagged(): Stereo3d.Layout?
-    fun stereoDetail(): String?
     fun volumeBoost(): Boolean
     fun nightMode(): Boolean
 
@@ -197,9 +194,6 @@ interface PlayerMoreHost {
     fun setShape(scale: VideoScale)
     fun setSpeed(speed: Float)
     fun setSkipSilence(on: Boolean)
-
-    /** Answers with why 3D could not come on (or null) and the state in force. */
-    fun setStereo(next: Stereo3d): Pair<String?, Stereo3d>
     fun setSleep(minutes: Int?)
 
     /** The panel has been asked to close: the controls let go, the remote goes back to ⋮. */
@@ -209,7 +203,7 @@ interface PlayerMoreHost {
 /**
  * The player's More options (HX16), on the phone and the television alike: one press of ⋮ and
  * the whole list is up, each line with its value, and its pages (Picture shape, Speed, Sleep
- * timer, 3D, Bookmarks, the details, the remote's keys) open inside the same panel under a Back
+ * timer, Bookmarks, the details, the remote's keys) open inside the same panel under a Back
  * line. It replaced a popup menu anchored to ⋮ whose lines opened a second window, and the
  * television's menu in the middle of the screen.
  *
@@ -233,7 +227,6 @@ class PlayerMorePanel(
         data object Main : Page
         data object Shape : Page
         data object Speed : Page
-        data object Stereo : Page
         data object Sleep : Page
         data object Keys : Page
 
@@ -480,7 +473,7 @@ class PlayerMorePanel(
 
     /** Every line the panel can carry: the phone's and the television's entries share these names. */
     private enum class Kind {
-        LockScreen, PictureInPicture, AirPlay, PlaybackDetails, StartOver, PictureShape, ResetZoom, RotatePicture, Stereo, Speed,
+        LockScreen, PictureInPicture, AirPlay, PlaybackDetails, StartOver, PictureShape, ResetZoom, RotatePicture, Speed,
         PlayerVolume, Brightness, VolumeBoost, NightMode, PassthroughOff, EvenVolume, SleepTimer, AbLoop, RepeatVideo, Chapters, NextChapter, PreviousChapter,
         NextFrame, PreviousFrame, SaveFrame, AddBookmark, Bookmarks, MarkIntro, RemoveIntroMark, Decoder, OtherEngine, OpenInAnotherApp,
         CopyLinkAtTime, LoadSubtitleFile, SaveToDownloads, MarkWatched, AddToList, ReportStutter, ReportWrongPicture, RemoteKeys,
@@ -574,7 +567,6 @@ class PlayerMorePanel(
             Kind.StartOver -> Line(kind, s.playerStartOver, TmIcons.Refresh, null)
             Kind.PictureShape -> Line(kind, s.playerPictureShape, TmIcons.AspectRatio, host.shape().label)
             Kind.ResetZoom -> Line(kind, s.playerResetZoom, TmIcons.Refresh, host.zoomDetail())
-            Kind.Stereo -> Line(kind, s.playerStereo, TmIcons.Visibility, host.stereoDetail() ?: s.commonOff)
             Kind.Speed -> Line(kind, s.playerSpeed, ImageVector.vectorResource(R.drawable.ic_speed), PlaybackSpeed.label(host.speed()))
             Kind.RotatePicture -> Line(kind, s.playerRotatePicture, TmIcons.Refresh, rotationDetail(host.pictureRotation()))
             Kind.PlayerVolume -> {
@@ -642,7 +634,6 @@ class PlayerMorePanel(
         val pageFor: Page? = when (kind) {
             Kind.PictureShape -> Page.Shape
             Kind.Speed -> Page.Speed
-            Kind.Stereo -> Page.Stereo
             Kind.SleepTimer -> Page.Sleep
             Kind.RemoteKeys -> Page.Keys
             Kind.RotatePicture -> Page.Rotation
@@ -706,22 +697,6 @@ class PlayerMorePanel(
                     skipSilence = skipping,
                     onSkipSilence = { on -> skipping = on; host.setSkipSilence(on) },
                     onFine = { next -> speed = next; host.setSpeed(next) },
-                )
-            }
-            Page.Stereo -> {
-                var stereo by remember { mutableStateOf(host.stereo()) }
-                var refused by remember { mutableStateOf<String?>(null) }
-                StereoSheet(
-                    current = stereo,
-                    tagged = host.stereoTagged(),
-                    refused = refused,
-                    onChange = {
-                        val (why, now) = host.setStereo(it)
-                        refused = why
-                        stereo = now
-                    },
-                    onDismiss = ::back,
-                    onClose = ::close,
                 )
             }
             Page.Sleep -> SleepSheet(

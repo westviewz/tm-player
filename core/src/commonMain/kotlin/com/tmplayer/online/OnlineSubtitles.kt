@@ -52,6 +52,7 @@ class OnlineSubtitles(
     msoneKey: String = "",
     /** Which subtitle was picked for which video (HX25); null where nothing is remembered (tests, a build without it). */
     val picks: SubtitlePicks? = null,
+    msoneBase: String = MsoneApi.BASE,
 ) {
     private val userAgent = "TMPlayer v$appVersion"
     private val api = OpenSubtitlesApi(
@@ -62,7 +63,7 @@ class OnlineSubtitles(
         loginLimiter = RateLimiter(1_000, now, sleep),
     )
     private val subdl = SubdlApi(http, RateLimiter(200, now, sleep), userAgent)
-    private val msone = MsoneApi(http, RateLimiter(500, now, sleep), userAgent, msoneKey)
+    private val msone = MsoneApi(http, RateLimiter(500, now, sleep), userAgent, msoneKey, msoneBase)
     private val submaker = SubMakerApi(http, RateLimiter(500, now, sleep), userAgent)
 
     /** The SubMaker translations running now, one per language and video; see [SubMakerJobs]. */
@@ -79,8 +80,8 @@ class OnlineSubtitles(
     @Volatile
     private var submakerKept: KeptList? = null
 
-    /** Whether this build can reach MSone at all: it has the gateway's key. */
-    val msoneInBuild: Boolean = msoneKey.isNotBlank()
+    /** Whether this build can reach MSone at all: it has the gateway's key and endpoint. */
+    val msoneInBuild: Boolean = msoneKey.isNotBlank() && msoneBase.isNotBlank()
 
     /** Whether the screens offer MSone: a build with the key, and not hidden on this device. */
     val msoneShown: Boolean get() = msoneInBuild && store.now.msoneShown

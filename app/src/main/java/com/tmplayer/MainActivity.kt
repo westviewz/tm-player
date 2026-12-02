@@ -153,7 +153,6 @@ import com.tmplayer.ui.components.ConnectionStatus
 import com.tmplayer.ui.components.tvPillSlot
 import com.tmplayer.ui.components.rememberToast
 import com.tmplayer.ui.onboarding.Setup
-import com.tmplayer.ui.onboarding.TourOnly
 import com.tmplayer.ui.update.UpdateDialog
 import com.tmplayer.ui.update.LinkQrDialog
 import com.tmplayer.ui.update.openLink
@@ -163,7 +162,6 @@ import com.tmplayer.ui.settings.SettingsScreen
 import com.tmplayer.ui.settings.CoffeeDialog
 import com.tmplayer.ui.settings.LanguageDialog
 import com.tmplayer.ui.settings.LanguageNoticeCard
-import com.tmplayer.ui.onboarding.TipsCard
 import com.tmplayer.ui.settings.LayoutNudgeHost
 import com.tmplayer.ui.settings.WhatsNewDialog
 import com.tmplayer.ui.i18n.rememberLanguageNotice
@@ -804,8 +802,6 @@ private fun Root() {
     // The setup after sign in (CP67), armed by a sign in screen. False until the store answers,
     // which is right for everybody already signed in: they are never asked.
     val setupPending by settings.setupPending.collectAsStateWithLifecycle(initialValue = false)
-    // The quick tour (CP69). Done until the store answers, so the offer never flashes up.
-    val tourState by settings.tourState.collectAsStateWithLifecycle(initialValue = SettingsStore.TourState.Done)
     // Settings' "Run the setup again": the one question asked again as the ordinary picker.
     val setupReplay by settings.setupReplay.collectAsStateWithLifecycle(initialValue = false)
     // The favourites the kids lock lets through, as the Favourites tab lists them, so every count
@@ -1987,15 +1983,6 @@ private fun Root() {
             return@Box
         }
 
-        // The quick tour on its own (CP69): taken from the Tips card on Home, or opened from Settings.
-        if (!setupPending && tourState == SettingsStore.TourState.Pending) {
-            TourOnly(
-                onDone = { scope.launch { runCatching { settings.markTourDone() } } },
-                onSkip = { scope.launch { runCatching { settings.markTourSkipped() } } },
-            )
-            return@Box
-        }
-
         // "Ask when the app opens" (CP57): the pad instead of the app, not over it, so a remote
         // cannot walk out of it into the screen behind. Back leaves the app.
         if (appLock?.onOpen == true && !appUnlocked) {
@@ -2591,35 +2578,10 @@ private fun Root() {
         }
         }
 
-        // The quick tour's offer (CP69, ON-11, D-1): a quiet card in a row of its own under the
-        // page, so it never covers a row or stacks with the television's browse hint. Offered once
-        // to a fresh sign in after the setup, and to an install that was signed in before it
-        // existed. Behind every other card, on the chat list only. Not now brings it back once
-        // after a week; the second time it says No thanks.
         val crashQuestion by CrashReports.pending.collectAsStateWithLifecycle()
         val crashPending = crashQuestion != null
         val noticeLanguage = languageNotice.language
-        var tvHintUp by remember { mutableStateOf(FormFactor.isTv(context)) }
-        val tourOffer = SettingsStore.tipsDue(tourState) && inShell &&
-            screen is Screen.Chats && !showUpdate && noticeLanguage == null && !pickingLanguage &&
-            !whatsNew.showing && supportRung == 0 && !crashPending
-        // On the phone and the tablet the card stands in the floating bar's banner slot, just
-        // above the bar, rather than in a row under it; the connection notice goes first and the
-        // card comes when it is gone. The television keeps its slim row at the foot.
-        val tipAboveBar = tourOffer && !FormFactor.isTv(context)
-        com.tmplayer.ui.settings.TourOfferFrame(
-            offer = tourOffer && !tipAboveBar,
-            hintUp = tvHintUp && FormFactor.isTv(context) && inShell && screen is Screen.Chats,
-            card = { cardModifier ->
-                TipsCard(
-                    onShow = { scope.launch { runCatching { settings.openTour() } } },
-                    // One tap, one answer: the card does not come back (the tour stays in Settings).
-                    onDismiss = { scope.launch { runCatching { settings.markTourSkipped() } } },
-                    modifier = cardModifier,
-                )
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        Box(Modifier.fillMaxSize()) {
             if (FormFactor.isTv(context)) {
                 val tvPageFocus = remember { androidx.compose.ui.focus.FocusRequester() }
                 com.tmplayer.ui.browse.TvBarFrame(
@@ -2664,7 +2626,7 @@ private fun Root() {
                     // The connection notice stands above the bar, never over it, and the pages make
                     // room for it (R4, 9.1): Offline is a card with Try again and Downloads.
                     bannerShown = (connectionNotice != ConnectionNotice.Hidden && auth is AuthState.Ready) ||
-                        globalLine != com.tmplayer.data.GlobalLine.Idle || tipAboveBar,
+                        globalLine != com.tmplayer.data.GlobalLine.Idle,
                     banner = {
                         // The notice first; the card only while it is really due, so the banner's fade-out
                         // after a notice clears never draws the card (or hands the remote to it).
@@ -2693,13 +2655,6 @@ private fun Root() {
                                     settingsPage = SettingsPage.Accounts
                                 },
                                 onDismiss = { syncHintId?.let { id -> scope.launch { runCatching { settings.markHintSeen(id) } } } },
-                            )
-                        } else if (tipAboveBar) {
-                            TipsCard(
-                                onShow = { scope.launch { runCatching { settings.openTour() } } },
-                                // One tap, one answer: the card does not come back (the tour stays in Settings).
-                                onDismiss = { scope.launch { runCatching { settings.markTourSkipped() } } },
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     },
@@ -2873,7 +2828,6 @@ private fun Root() {
                 keys = remoteKeys,
                 // Above the pill slot, which the work pill or the connection pill may hold (F-03).
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.tmplayer.ui.theme.Tv.SafeV + 56.dp),
-                onBusy = { tvHintUp = it },
             )
         }
         if (whatsNew.showing && !showUpdate) {
@@ -3148,7 +3102,6 @@ private fun DeviceStruggleHint(settings: SettingsStore, inShell: Boolean) {
     val recommendations = remember(fit, now, seekThumbnails) {
         com.tmplayer.ui.onboarding.recommendationsAfterStruggle(fit, now, seekThumbnails)
     }
-    val scope = rememberCoroutineScope()
     val toast = rememberToast()
     if (recommendations.isEmpty()) {
         LaunchedEffect(Unit) { com.tmplayer.data.DeviceFitHint.clear() }
@@ -3156,10 +3109,10 @@ private fun DeviceStruggleHint(settings: SettingsStore, inShell: Boolean) {
     }
     fun answer(apply: Boolean) {
         com.tmplayer.data.DeviceFitHint.clear()
-        scope.launch {
+        com.tmplayer.platform.Background.scope.launch(Dispatchers.IO) {
             runCatching {
-                if (apply) settings.applyRecommendations(recommendations)
                 settings.markDeviceHintShown()
+                if (apply) settings.applyRecommendations(recommendations)
             }
         }
         if (apply) toast(L.deviceApplied, ToastKind.Success)

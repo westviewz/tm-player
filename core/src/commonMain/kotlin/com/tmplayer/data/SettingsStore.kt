@@ -158,7 +158,6 @@ private val KIDS_LOCK = booleanPreferencesKey("kids_lock")
 private val KIDS_CHATS = stringSetPreferencesKey("kids_chats")
 
 private val SETUP = stringPreferencesKey("setup")
-private val TOUR = stringPreferencesKey("tour")
 // The notifications and support steps after the setup's question: see [OnboardingSteps].
 private val ONBOARDING_STEPS = stringPreferencesKey("onboarding_steps")
 // The one-time hint registry (WP-68): "id=count,id=count", the device's. See HintRegistry.
@@ -211,7 +210,6 @@ private val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
 private val UPDATE_SKIPPED = stringPreferencesKey("update_skipped_version")
 private val UPDATE_SNOOZED_UNTIL = longPreferencesKey("update_snoozed_until")
 private val UPDATE_POPUP_SHOWN = stringPreferencesKey("update_popup_shown")
-private val UPDATE_TEST_VERSIONS = booleanPreferencesKey("update_test_versions")
 // Android's own install of an update (HX5): "Install updates by itself", the version it last tried
 // and when, the Android release that refused to update without asking, and the install under way
 // for the notice after the restart. See [AutoInstall] and [UpdateRestart].
@@ -433,8 +431,6 @@ private const val CACHED_PREFIX = "wc_"
 private const val SETUP_PENDING = "pending"
 private const val SETUP_DONE = "done"
 private const val SETUP_REPLAY = "replay"
-private const val TOUR_PENDING = "pending"
-private const val TOUR_DONE = "done"
 
 private fun cachedKey(chatId: Long, messageId: Long) =
     stringPreferencesKey("$CACHED_PREFIX${chatId}_$messageId")
@@ -1983,17 +1979,6 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
     }
 
     /**
-     * "Get test versions": the update check also offers GitHub pre-releases (vX.Y.Z-beta.N), the
-     * builds that go out before each release for testing. Off by default; switched on only after
-     * its warning.
-     */
-    val updateTestVersions: Flow<Boolean> = read { it[UPDATE_TEST_VERSIONS] ?: false }
-
-    suspend fun setUpdateTestVersions(value: Boolean) {
-        prefs.edit { it[UPDATE_TEST_VERSIONS] = value }
-    }
-
-    /**
      * "Install updates by itself" (HX5, Android 12 and later): a new version is fetched and
      * installed while TMPlayer is closed and idle, without Android's question. Off by default, and
      * about this device, so a restore never brings it along.
@@ -2049,7 +2034,6 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
         override suspend fun setPopupShownFor(version: String) {
             prefs.edit { it[UPDATE_POPUP_SHOWN] = version }
         }
-        override suspend fun testVersions() = prefs.data.first()[UPDATE_TEST_VERSIONS] ?: false
     }
 
     /**
@@ -2318,14 +2302,6 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
             it[HINTS_SEEN] = HintRegistry.encode(next)
         }
         return count
-    }
-
-    /** The quick tour was turned down or skipped: counted, so two skips silence every hint, then done as [markTourDone]. */
-    suspend fun markTourSkipped() {
-        prefs.edit {
-            it[HINTS_SEEN] = HintRegistry.encode(HintRegistry.bump(hintStateOf(it), HintIds.TOUR_SKIPPED))
-            it[TOUR] = TOUR_DONE
-        }
     }
 
     private fun hintStateOf(p: Preferences): HintState {
@@ -2950,12 +2926,7 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
         }
     }
 
-    /**
-     * Finished, or skipped: not shown again until the next sign in or [replaySetup]. The quick
-     * tour is no longer part of the setup: unless it was already done, it is left (or put back)
-     * at [TourState.Never], so the shell offers it once on its own after the setup and the
-     * mandatory chat choice. A tour already taken or turned down stays done.
-     */
+    /** Finished, or skipped: not shown again until the next sign in or [replaySetup]. */
     suspend fun markSetupDone() {
         prefs.edit {
             // A first run (not a replay from Settings) arms the notifications and support steps, once:
@@ -2964,27 +2935,12 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
                 it[ONBOARDING_STEPS] = OnboardingSteps.encode(OnboardingSteps.State(armed = true)) ?: "armed"
             }
             it[SETUP] = SETUP_DONE
-            if (it[TOUR] != TOUR_DONE) it.remove(TOUR)
         }
     }
 
     /** Settings' "Run the setup again": the one question, asked again as the ordinary picker. */
     suspend fun replaySetup() {
         prefs.edit { it[SETUP] = SETUP_REPLAY }
-    }
-
-    /**
-     * The quick tour (CP69): [TourState.Never] until it has been shown or offered, [TourState.Pending]
-     * while it waits to be shown on its own, [TourState.Done] after. A fresh sign in is offered it
-     * once after the setup ([markSetupDone] leaves it at [TourState.Never]), as is an install
-     * updated from a version without it.
-     */
-    val tourState: Flow<TourState> = read {
-        when (it[TOUR]) {
-            TOUR_PENDING -> TourState.Pending
-            TOUR_DONE -> TourState.Done
-            else -> TourState.Never
-        }
     }
 
     /** The notifications and support steps: armed by the first run's [markSetupDone], each with its outcome. */
@@ -2999,18 +2955,6 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
             it[ONBOARDING_STEPS] = OnboardingSteps.encode(state.with(step, outcome)) ?: return@edit
         }
     }
-
-    /** The tour, on its own: taken from the offer, or opened from Settings. */
-    suspend fun openTour() {
-        prefs.edit { it[TOUR] = TOUR_PENDING }
-    }
-
-    /** Finished, skipped, or the offer turned down: not shown again unless Settings opens it. */
-    suspend fun markTourDone() {
-        prefs.edit { it[TOUR] = TOUR_DONE }
-    }
-
-    enum class TourState { Never, Pending, Done }
 
     /** Which tab of History was last open, `HistoryTab` by name. */
     val historyTab: Flow<String?> = read { it[HISTORY_TAB] }
@@ -3863,9 +3807,6 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
          * `filesDir/datastore/`. Keeping it is what keeps an upgraded install's settings.
          */
         const val FILE_NAME = "tmplayer.preferences_pb"
-
-        /** Whether the Tips card may show on Home: the tour was never taken or turned down. */
-        fun tipsDue(state: TourState): Boolean = state == TourState.Never
 
         /**
          * Opens the store at [file]. Call once per process and share the result. The account's

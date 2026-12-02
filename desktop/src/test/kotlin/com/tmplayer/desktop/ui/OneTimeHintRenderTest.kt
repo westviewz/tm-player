@@ -70,11 +70,11 @@ class OneTimeHintRenderTest {
     }
 
     @Test
-    fun `nothing shows once the tour was skipped twice`() = runComposeUiTest {
+    fun `nothing shows once hints are silenced`() = runComposeUiTest {
         val store = settings()
         runBlocking {
-            store.markTourSkipped()
-            store.markTourSkipped()
+            store.bumpHint(HintIds.TOUR_SKIPPED)
+            store.bumpHint(HintIds.TOUR_SKIPPED)
         }
         setContent { TmMaterialTheme(dark = true) { OneTimeHint(store, "a", "Quiet", style = HintStyle.Bubble) } }
         waitForIdle()

@@ -10,7 +10,7 @@ class ReleasePageTest {
 
     @Test
     fun `an offered release points at its own page`() {
-        val release = Release(version = "1.21.0", pageUrl = "https://github.com/dracu-lah/TMPlayer/releases/tag/v1.21.0")
+        val release = Release(version = "1.21.0", pageUrl = "https://github.com/westviewz/tm-player/releases/tag/v1.21.0")
         assertEquals(release.pageUrl, releasePageUrl(release))
     }
 
@@ -22,6 +22,6 @@ class ReleasePageTest {
 
     @Test
     fun `the address is printed without its scheme`() {
-        assertEquals("github.com/dracu-lah/TMPlayer/releases", readableUrl("https://github.com/dracu-lah/TMPlayer/releases"))
+        assertEquals("github.com/westviewz/tm-player/releases", readableUrl("https://github.com/westviewz/tm-player/releases"))
     }
 }

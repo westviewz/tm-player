@@ -20,7 +20,7 @@ import com.tmplayer.i18n.L
 object ReleaseHighlights {
 
     /** The release the bundled highlights describe. */
-    const val VERSION = "1.2.0"
+    const val VERSION = "1.3.0"
 
     /** Where "Full changelog" and the Settings "Changelog" row go. */
     const val CHANGELOG = "https://github.com/westviewz/tm-player/releases"
@@ -64,41 +64,39 @@ object ReleaseHighlights {
     private val groups: List<Group>
         get() = listOf(
             Group(
-                { L.whatsnewSectionPlayer },
+                { L.whatsnewSectionBrowse },
                 listOf(
-                    Line(TV) { L.whatsnewLineTvSeek },
-                    Line(ALL) { L.whatsnewLineChapters },
-                    Line(NOT_WEB) { L.whatsnewLineSubtitles },
-                    Line(setOf(Form.Phone, Form.Desktop)) { L.whatsnewLineLanguages },
-                    Line(DESKTOP) { L.whatsnewLineDecoderDesktop },
+                    Line(ALL) { L.whatsnewLineHomeLayout },
+                    Line(PHONE) { L.whatsnewLineHomeChips },
+                    Line(NOT_TV) { L.whatsnewLineChatCards },
+                    Line(TV) { L.whatsnewLineTvLists },
                 ),
             ),
             Group(
-                { L.whatsnewSectionBrowse },
+                { L.whatsnewSectionPlayer },
                 listOf(
-                    Line(TV) { L.whatsnewLineTvLists },
-                    Line(TV) { L.whatsnewLineTvOptions },
-                    Line(TV) { L.whatsnewLineTvWatchLater },
-                    Line(NOT_WEB) { L.whatsnewLinePlayAll },
-                    Line(WEB) { L.whatsnewLinePlayAllWeb },
-                    Line(WEB) { L.whatsnewLineWebHistory },
+                    Line(ALL) { L.whatsnewLinePlayerChrome },
+                    Line(TV) { L.whatsnewLineTvSeek },
+                    Line(NOT_WEB) { L.whatsnewLineSubtitles },
+                    Line(DESKTOP) { L.whatsnewLineDecoderDesktop },
                 ),
             ),
             Group(
                 { L.whatsnewSectionAccount },
                 listOf(
+                    Line(PHONE) { L.whatsnewLineNavPill },
+                    Line(ALL) { L.whatsnewLineDetailDesign },
                     Line(TV) { L.whatsnewLineAccountTv },
-                    Line(NOT_TV) { L.whatsnewLineAccount },
-                    Line(TV) { L.whatsnewLineSettingsTv },
-                    Line(PHONE) { L.whatsnewLineSettingsTablet },
-                    Line(ALL) { L.whatsnewLineSettingsOrder },
                     Line(DESKTOP) { L.whatsnewLineDesktopKeys },
                     Line(WEB) { L.whatsnewLineWebSave },
                 ),
             ),
             Group(
                 { L.whatsnewSectionSync },
-                listOf(Line(ALL) { L.whatsnewLineSync }),
+                listOf(
+                    Line(ALL) { L.whatsnewLineSync },
+                    Line(NOT_WEB) { L.whatsnewLineDeviceHint },
+                ),
             ),
         )
 

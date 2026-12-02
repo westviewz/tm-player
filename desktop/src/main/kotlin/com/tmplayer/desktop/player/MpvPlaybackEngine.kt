@@ -8,7 +8,6 @@ import com.tmplayer.desktop.os.NativeRefresh
 import com.tmplayer.i18n.L
 import com.tmplayer.platform.Logger
 import com.tmplayer.player.AssMargins
-import com.tmplayer.player.Stereo3d
 import com.tmplayer.player.SubtitlePick
 import com.tmplayer.player.SubtitlePlan
 import com.tmplayer.player.SubtitleStyle
@@ -127,26 +126,9 @@ class MpvPlaybackEngine(hwdec: String = OpenPrefs.HWDEC_AUTO) : PlaybackEngine {
     @Volatile
     private var closed = false
 
-    /** 3D video as last set, and what mpv was last given for it: the 3D and the frame size. */
-    @Volatile
-    private var stereo = Stereo3d.OFF
-
-    @Volatile
-    private var stereoApplied: Triple<Stereo3d, Int, Int>? = null
-
-    /** The picture shape and the 3D drawn, weighed into `video-aspect-override` (HX16). */
-    private val aspect = AspectOwner()
-
     /** True while the free zoom has the picture enlarged; the subtitles then keep to the window. */
     @Volatile
     private var zoomed = false
-
-    /**
-     * The shader file mpv was last given. mpv reads a shader file once per path and keeps it for
-     * the player's life, so a file written again under the same name is never read again: each
-     * change gets a file of its own, and the one before is deleted.
-     */
-    private var stereoShaderFile: java.io.File? = null
 
     /** Volume boost, as last set; [mpvVolume] scales by it. */
     @Volatile
@@ -265,8 +247,6 @@ class MpvPlaybackEngine(hwdec: String = OpenPrefs.HWDEC_AUTO) : PlaybackEngine {
                 videoHeight = h.int("dheight")?.takeIf { v -> v > 0 } ?: it.videoHeight,
             )
         }
-        // A video opened with 3D on, or the next file at another size, gets its shader here.
-        if (stereo.on || stereoApplied != null) applyStereo()
         if (tracksDirty || tick % TRACK_POLL_EVERY == 0) {
             tracksDirty = false
             _tracks.value = readTracks(h)
@@ -399,7 +379,6 @@ class MpvPlaybackEngine(hwdec: String = OpenPrefs.HWDEC_AUTO) : PlaybackEngine {
             subtitleDelayMs = prefs.delays.subtitleMs,
             audioDelayMs = prefs.delays.audioMs,
             buffering = true,
-            stereo = stereo,
         )
         _tracks.value = emptyList()
         // Track ids start again with each file, so the last file's ASS margins are settled again.
@@ -648,14 +627,14 @@ class MpvPlaybackEngine(hwdec: String = OpenPrefs.HWDEC_AUTO) : PlaybackEngine {
 
     /**
      * Fit is mpv's default; Crop fills by panscan; Stretch drops the aspect ratio. A fixed shape
-     * fits the picture at its ratio, through [applyAspect], which 3D shares.
+     * fits the picture at its ratio, through [applyAspect].
      */
     private fun applyScale(scale: VideoScale) = runCatching {
         val h = handle
         val fill = VideoAspect.fill(scale)
         h.setPropertyDouble("panscan", fill.panscan)
         h.setPropertyBoolean("keepaspect", fill.keepAspect)
-        applyAspect(aspect.scale(scale))
+        applyAspect(VideoAspect.override(scale))
     }
 
     /**
@@ -689,56 +668,11 @@ class MpvPlaybackEngine(hwdec: String = OpenPrefs.HWDEC_AUTO) : PlaybackEngine {
         runCatching { h.setPropertyString("sub-ass-scale-with-window", word) }
     }
 
-    /** `video-aspect-override` as [AspectOwner] has it for the shape and the 3D in force. */
+    /** `video-aspect-override` for the shape in force. */
     @Synchronized
     private fun applyAspect(wanted: String) {
         runCatching { handle.setPropertyString("video-aspect-override", wanted) }
             .onFailure { if (wanted == VideoAspect.NONE) runCatching { handle.setPropertyString("video-aspect-override", "-1") } }
-    }
-
-    override fun setStereo3d(stereo: Stereo3d) {
-        this.stereo = stereo
-        _state.update { it.copy(stereo = stereo) }
-        if (_state.value.opened) runCatching { applyStereo() }
-    }
-
-    /**
-     * mpv's user shader for 3D ([Stereo3d.mpvShader]), hooked before scaling, so hardware decoding
-     * stays on and the subtitles, drawn after it, stay sharp. The shader keeps the frame's size;
-     * the shape of one eye comes from `video-aspect-override`. Waits for the frame's size, which
-     * the shader is written for, and does nothing while what mpv has is already right.
-     */
-    @Synchronized
-    private fun applyStereo() {
-        val h = handle
-        val wanted = stereo
-        if (!wanted.on) {
-            if (stereoApplied == null) return
-            runCatching { h.setPropertyString("glsl-shaders", "") }
-            runCatching { stereoShaderFile?.delete() }
-            stereoShaderFile = null
-            stereoApplied = null
-            // Back to the picture shape's aspect, or the file's own: a chosen ratio stays.
-            applyAspect(aspect.stereoOff())
-            return
-        }
-        val width = h.int("width")?.takeIf { it > 0 } ?: return
-        val height = h.int("height")?.takeIf { it > 0 } ?: return
-        val next = Triple(wanted, width, height)
-        if (stereoApplied == next) return
-        runCatching {
-            // A new name every time: mpv would keep drawing the first shader it read at an old
-            // one, so a change of layout (side by side to top and bottom), glasses or eyes after
-            // the first did nothing but change the shape.
-            val file = java.io.File.createTempFile("tmplayer-3d-", ".glsl").apply { deleteOnExit() }
-            file.writeText(Stereo3d.mpvShader(wanted, width, height))
-            h.setPropertyString("glsl-shaders", file.absolutePath)
-            stereoShaderFile?.takeIf { it != file }?.delete()
-            stereoShaderFile = file
-            stereoApplied = next
-            // One eye's shape, unless a fixed picture shape is chosen, which wins.
-            applyAspect(aspect.stereo(wanted, width, height))
-        }.onFailure { Logger.w(TAG, "3D shader not applied", it) }
     }
 
     override fun setSoftwareDecoding(on: Boolean) {
@@ -1079,7 +1013,6 @@ class MpvPlaybackEngine(hwdec: String = OpenPrefs.HWDEC_AUTO) : PlaybackEngine {
         closed = true
         scope.cancel()
         runCatching { player.close() }
-        runCatching { stereoShaderFile?.delete() }
     }
 
     private fun onEdt(block: () -> Unit) {

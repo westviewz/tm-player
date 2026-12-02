@@ -46,9 +46,6 @@ import com.tmplayer.i18n.Translator
 import com.tmplayer.online.OnlineMetadata
 import com.tmplayer.ui.nav.BackStack
 import com.tmplayer.ui.nav.LocalBackStack
-import com.tmplayer.ui.onboarding.Tour
-import com.tmplayer.ui.onboarding.TourProgress
-import com.tmplayer.ui.onboarding.TourScreen
 import com.tmplayer.ui.theme.TmMaterialTheme
 import com.tmplayer.ui.theme.Tone
 import kotlinx.coroutines.flow.first
@@ -106,49 +103,6 @@ class SetupRenderTest {
         com.tmplayer.data.DeviceFitOverride.forced = null
         OnlineMetadata.current = null
         Translator.use(Languages.ENGLISH)
-    }
-
-    /** CP69: every tour page light and dark, in Arabic and the pseudo-locale, and narrow. */
-    @Test
-    fun tourEveryPage() {
-        val pages = Tour.pages(com.tmplayer.data.DeviceForm.Desktop)
-        for ((i, page) in pages.withIndex()) {
-            for (dark in listOf(true, false)) {
-                save("tour-${page.imageName}-${if (dark) "dark" else "light"}.png", render(dark) {
-                    TourScreen(remember { TourProgress(pages, start = i) }, onDone = {}, before = 5, groups = listOf(1, 4, pages.size))
-                })
-            }
-        }
-        Translator.use("ar")
-        save("tour-ar-videos.png", render(true, rtl = true) { TourScreen(remember { TourProgress(pages) }, onDone = {}) })
-        Translator.use(Languages.PSEUDO)
-        save("tour-xa-settings.png", render(true) { TourScreen(remember { TourProgress(pages, start = pages.lastIndex) }, onDone = {}) })
-        Translator.use(Languages.ENGLISH)
-        save("tour-narrow.png", render(true, width = 520, height = 900) { TourScreen(remember { TourProgress(pages) }, onDone = {}) })
-    }
-
-    /** CP69: from the keyboard the tour starts on Next, Enter walks it, Done ends it. */
-    @Test
-    fun tourFromTheKeyboard() = runComposeUiTest {
-        val pages = Tour.pages(com.tmplayer.data.DeviceForm.Desktop)
-        val tour = TourProgress(pages)
-        var done = false
-        setContent {
-            TmMaterialTheme(dark = true) {
-                Box(Modifier.size(1280.dp, 800.dp)) { TourScreen(tour, onDone = { done = true }) }
-            }
-        }
-        for (i in pages.indices) {
-            val label = if (i == pages.lastIndex) "Done" else "Next"
-            waitUntil(timeoutMillis = WRITE_MS) {
-                onAllNodes(hasText(label) and hasClickAction() and isFocused()).fetchSemanticsNodes().isNotEmpty()
-            }
-            onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
-            waitForIdle()
-        }
-        // Done on the last page reports once its answers are written (ON-16), off the UI thread.
-        waitUntil(timeoutMillis = WRITE_MS) { done }
-        assertTrue(done)
     }
 
     @Test

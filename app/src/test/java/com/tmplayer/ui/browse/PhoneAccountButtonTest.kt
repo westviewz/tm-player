@@ -489,7 +489,6 @@ class PhoneAccountButtonTest {
 
     @Test
     fun `an install that had the gear is told once where it went`() {
-        runBlocking { settings.markTourDone() }
         val shown = mutableStateOf(true)
         show(hint = true, shown = shown)
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(ACCOUNT_HINT_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
@@ -506,7 +505,6 @@ class PhoneAccountButtonTest {
 
     @Test
     fun `the hint waits while a question, a PIN pad or the app lock is up`() {
-        runBlocking { settings.markTourDone() }
         show(hint = true, promptUp = true)
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithTag(ACCOUNT_HINT_TAG, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
@@ -518,7 +516,6 @@ class PhoneAccountButtonTest {
         runBlocking {
             settings.armSetup()
             settings.markSetupDone()
-            settings.markTourDone()
         }
         show(hint = true)
         rule.waitForIdle()

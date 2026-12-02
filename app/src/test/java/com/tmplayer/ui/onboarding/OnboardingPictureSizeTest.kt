@@ -34,11 +34,11 @@ class OnboardingPictureSizeTest {
     }
 
     @Test
-    fun `every tour and setup picture has the width and shape its spec asks for`() {
+    fun `every setup picture has the width and shape its spec asks for`() {
         val specs = File(root, "scripts/annotations").listFiles { f ->
-            f.name.startsWith("tour-") || f.name.startsWith("setup-")
+            f.name.startsWith("setup-")
         }.orEmpty().sortedBy { it.name }
-        assertTrue("no tour or setup specs found", specs.isNotEmpty())
+        assertTrue("no setup specs found", specs.isNotEmpty())
         for (spec in specs) {
             val json = JSONObject(spec.readText())
             val out = File(root, json.getString("output"))

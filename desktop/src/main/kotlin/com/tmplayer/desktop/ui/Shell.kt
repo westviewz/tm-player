@@ -652,22 +652,10 @@ private fun Browse(state: ShellState, player: PlayerContent) {
         } else if (gateUp) {
             ChatsGateOverlay(state, chats, waiting = chatsGate == com.tmplayer.data.ChatsGate.Move.Wait)
         }
-        // The quick tour on its own (CP69): taken from the offer, or opened from Settings.
-        val tour by state.settings.tourState.collectAsState(initial = com.tmplayer.data.SettingsStore.TourState.Done)
-        if (!setupPending && !gateUp && tour == com.tmplayer.data.SettingsStore.TourState.Pending) {
-            val tourScope = rememberCoroutineScope()
-            CoverWindowControls()
-            Surface(Modifier.fillMaxSize().windowDrag(), color = Tone.background) {
-                com.tmplayer.ui.onboarding.TourOnly(
-                    onDone = { tourScope.launch { runCatching { state.settings.markTourDone() } } },
-                    onSkip = { tourScope.launch { runCatching { state.settings.markTourSkipped() } } },
-                )
-            }
-        }
         // The first run's support step (the desktop has no notification step: the system handles
         // those), once after the chats question, with Skip, before Home. Never armed for an update.
         val onboarding by state.settings.onboardingSteps.collectAsState(initial = com.tmplayer.data.OnboardingSteps.State())
-        val supportStep = !setupPending && !gateUp && tour != com.tmplayer.data.SettingsStore.TourState.Pending &&
+        val supportStep = !setupPending && !gateUp &&
             com.tmplayer.data.OnboardingSteps.next(
                 onboarding,
                 com.tmplayer.data.OnboardingSteps.Inputs(supportOffered = SupportReminder.enabled),

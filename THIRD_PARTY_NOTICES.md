@@ -272,7 +272,7 @@ Project Authors: <https://github.com/notofonts>. The licence text with each font
 
 ## Web player (webapp/)
 
-The SolidJS web player (web.tmplayer.org) writes its own complete list at build
+The web player writes its own complete list at build
 time, served as `/licenses.txt` and linked from its Settings (`webapp/notices.config.ts`): every
 npm package in its built files with the package's licence text, all MIT, Apache-2.0, BSD-3-Clause
 or MPL-2.0 (Mediabunny and its coders, whose source ships in each npm package), plus:

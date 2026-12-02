@@ -6,7 +6,7 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * What TMPlayer's gateway at subs.tmplayer.org says about MSone (malayalamsubtitles.org): [On]
+ * What the subtitle gateway says about MSone (malayalamsubtitles.org): [On]
  * when searches work, [Off] while no key is set there, [Paused] or [Stopped] when MSone has asked
  * us to wait or to stop, and [Unknown] before the first check has answered.
  */
@@ -82,6 +82,7 @@ class MsoneApi(
     )
 
     suspend fun health(): Answer<MsoneStatus> {
+        if (base.isBlank()) return Answer.Failed(Failure.Offline)
         val response = get("$base/health") ?: return Answer.Failed(Failure.Offline)
         if (response.code !in 200..299) {
             ProviderLog.status(PROVIDER, "GET", "$base/health", response)
@@ -91,6 +92,7 @@ class MsoneApi(
     }
 
     suspend fun search(query: Query): Answer<List<SubtitleHit>> {
+        if (base.isBlank()) return Answer.Failed(Failure.Offline)
         val params = linkedMapOf<String, String>()
         val imdb = query.imdb?.trim()?.lowercase(Locale.ROOT)?.takeIf { IMDB.matches(it) }
         if (imdb != null) {
@@ -122,6 +124,7 @@ class MsoneApi(
      */
     suspend fun fetch(hit: SubtitleHit, maxBytes: Int): Answer<ByteArray> {
         val direct = hit.link.takeIf { trustedDownload(it) }
+        if (direct == null && base.isBlank()) return Answer.Failed(Failure.Offline)
         val url = direct ?: "$base/msone/download/${URLEncoder.encode(hit.id, "UTF-8")}"
         val response = get(url, gateway = direct == null) ?: return Answer.Failed(Failure.Offline)
         if (response.code !in 200..299) {
@@ -163,7 +166,7 @@ class MsoneApi(
     }
 
     companion object {
-        const val BASE = "https://subs.tmplayer.org"
+        const val BASE = ""
         private const val PROVIDER = "MSone"
 
         /** The longest title sent; the gateway caps its inputs too. */

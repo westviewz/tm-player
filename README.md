@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <sub>Unofficial Telegram media player based on <a href="https://github.com/dracu-lah/TMPlayer">dracu-lah/TMPlayer</a>, stripped down to Windows and Android targets only.</sub>
+  <sub>Unofficial Telegram media player built for Windows and Android (phones, tablets, Android TV, Fire TV).</sub>
 </p>
 
 ---

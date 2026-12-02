@@ -183,7 +183,6 @@ class PlayerMoreRenderTest {
             markWatched = true,
             saveFrame = true,
             pictureShape = true,
-            stereo = true,
             // Pinched larger, so the phone's shots show Reset zoom under the shape.
             zoomed = true,
             reportStutter = true,
@@ -197,7 +196,6 @@ class PlayerMoreRenderTest {
             pictureInPicture = true,
             saveToDownloads = true,
             markWatched = true,
-            stereo = true,
             pictureShape = true,
             reportStutter = true,
             copyLinkAtTime = true,
@@ -208,9 +206,6 @@ class PlayerMoreRenderTest {
         override fun shape() = VideoScale.entries.getOrElse(3) { VideoScale.Fit }
         override fun speed() = 1.25f
         override fun skipSilence() = false
-        override fun stereo() = Stereo3d.OFF
-        override fun stereoTagged(): Stereo3d.Layout? = null
-        override fun stereoDetail(): String? = null
         override fun volumeBoost() = true
         override fun nightMode() = false
         override fun evenVolume() = true
@@ -228,7 +223,6 @@ class PlayerMoreRenderTest {
         override fun setShape(scale: VideoScale) = Unit
         override fun setSpeed(speed: Float) = Unit
         override fun setSkipSilence(on: Boolean) = Unit
-        override fun setStereo(next: Stereo3d) = null to next
         override fun setSleep(minutes: Int?) = Unit
         override fun closed() {
             closings++

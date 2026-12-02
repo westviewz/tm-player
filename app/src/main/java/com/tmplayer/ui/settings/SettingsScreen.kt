@@ -298,9 +298,6 @@ private sealed interface Prompt {
      * a press once it is watched, so it is asked first. Off deletes nothing and is not asked.
      */
     data object RemoveAfterWatching : Prompt
-
-    /** "Get test versions" being switched on: pre-releases may have bugs, so it is asked first. Off is not asked. */
-    data object TestVersions : Prompt
     data object ClearFavorites : Prompt
 
     /** Remove all accounts (HX88): every profile signed out, asked first. */
@@ -531,7 +528,6 @@ fun SettingsScreen(
     val postersRow = remember { FocusRequester() }
     val updateState by Updates.state.collectAsStateWithLifecycle()
     val updateNotify by settings.updateNotify.collectAsStateWithLifecycle(initialValue = true)
-    val updateTestVersions by settings.updateTestVersions.collectAsStateWithLifecycle(initialValue = false)
     val updateAutoInstall by settings.updateAutoInstall.collectAsStateWithLifecycle(initialValue = false)
     var showUpdate by remember { mutableStateOf(false) }
     // A link a TV cannot open, shown as a QR code instead: the address and what it is.
@@ -2341,21 +2337,13 @@ fun SettingsScreen(
                 }
             }
 
-            // The tour, what is new, the ways to reach the developer, Redo setup choices and Troubleshooting
+            // What is new, the ways to reach the developer, Redo setup choices and Troubleshooting
             // (WP-08: the help rows were the middle of About and help).
             SettingsPage.Help -> {
                 item {
                     ActionRow(
-                        title = s.settingsTour,
-                        modifier = Modifier.focusRequester(landing),
-                        subtitle = s.settingsTourBody,
-                        icon = TmIcons.Info,
-                        onClick = { scope.launch { settings.openTour() } },
-                    )
-                }
-                item {
-                    ActionRow(
                         title = s.settingsWhatsNew,
+                        modifier = Modifier.focusRequester(landing),
                         subtitle = s.settingsWhatsNewDetail(WhatsNew.VERSION),
                         icon = TmIcons.StarOutline,
                         onClick = { whatsNew = true },
@@ -2520,25 +2508,6 @@ fun SettingsScreen(
                             icon = TmIcons.Bell,
                             checked = updateNotify,
                             onToggle = { scope.launch { settings.setUpdateNotify(!updateNotify) } },
-                        )
-                    }
-                    // GitHub pre-releases (RL1). On asks first, with what it means; off is not asked.
-                    item {
-                        ToggleRow(
-                            title = s.settingsTestVersions,
-                            subtitle = if (updateTestVersions) s.settingsTestVersionsOn else s.settingsTestVersionsOff,
-                            icon = TmIcons.Warning,
-                            checked = updateTestVersions,
-                            onToggle = {
-                                if (updateTestVersions) {
-                                    scope.launch {
-                                        settings.setUpdateTestVersions(false)
-                                        Updates.testVersionsSwitched(on = false, skipped = settings.updatePrefs.skippedVersion())
-                                    }
-                                } else {
-                                    prompt = Prompt.TestVersions
-                                }
-                            },
                         )
                     }
                     // "Install updates by itself" (HX5): Android 12 and later only, where Android can
@@ -3139,21 +3108,6 @@ fun SettingsScreen(
             onConfirm = {
                 prompt = null
                 scope.launch { settings.setRemoveAfterWatching(true) }
-            },
-            onDismiss = { prompt = null },
-        )
-
-        Prompt.TestVersions -> TvConfirm(
-            title = s.confirmTestVersionsTitle,
-            message = s.confirmTestVersionsMessage,
-            detail = s.confirmTestVersionsDetail,
-            confirmLabel = s.confirmTurnOn,
-            onConfirm = {
-                prompt = null
-                scope.launch {
-                    settings.setUpdateTestVersions(true)
-                    Updates.testVersionsSwitched(on = true, skipped = settings.updatePrefs.skippedVersion())
-                }
             },
             onDismiss = { prompt = null },
         )

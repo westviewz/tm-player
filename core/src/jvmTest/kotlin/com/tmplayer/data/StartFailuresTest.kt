@@ -30,7 +30,7 @@ class StartFailuresTest {
         val shown = StartFailures.describe(UnsatisfiedLinkError(blocked))
         assertEquals(L.errorsStartBlocked, shown)
         assertFalse(shown.contains("z.dll"))
-        assertTrue(shown.contains("tmplayer.org/install"))
+        assertTrue(shown.contains("github.com/westviewz/tm-player"))
         assertEquals(Kind.Blocked, StartFailures.kind("0x800711C7"))
         assertEquals(Kind.Blocked, StartFailures.kind("This program is blocked by group policy."))
     }

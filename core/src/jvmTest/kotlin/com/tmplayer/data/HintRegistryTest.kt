@@ -87,37 +87,24 @@ class HintRegistryTest {
     }
 
     @Test
-    fun `two skips of the tour switch every hint off`() = runBlocking {
+    fun `two skips switch every hint off`() = runBlocking {
         assertFalse(settings.hintsOff.first())
-        settings.markTourSkipped()
+        settings.bumpHint(HintIds.TOUR_SKIPPED)
         assertFalse(settings.hintsOff.first())
-        assertEquals(SettingsStore.TourState.Done, settings.tourState.first())
-        settings.markTourSkipped()
+        settings.bumpHint(HintIds.TOUR_SKIPPED)
         assertTrue(settings.hintsOff.first())
     }
 
     @Test
     fun `a skip, a sign out and a second skip silence the hints`() = runBlocking {
-        // The real path: the Tips card is turned down, the person signs out (the tour is offered
-        // again on the next sign in), and skips again. The count lives past the sign out.
-        settings.markTourSkipped()
+        settings.bumpHint(HintIds.TOUR_SKIPPED)
         settings.markHintSeen("tile_options")
         settings.clearEverything()
-        assertEquals(SettingsStore.TourState.Never, settings.tourState.first())
         assertEquals("only the skip count survives", 0, settings.hintCount("tile_options"))
         assertEquals(1, settings.hintCount(HintIds.TOUR_SKIPPED))
         assertFalse(settings.hintsOff.first())
-        settings.markTourSkipped()
+        settings.bumpHint(HintIds.TOUR_SKIPPED)
         assertTrue(settings.hintsOff.first())
-        assertEquals(SettingsStore.TourState.Done, settings.tourState.first())
-    }
-
-    @Test
-    fun `a skip marks the tour done and counts in one write`() = runBlocking {
-        settings.openTour()
-        settings.markTourSkipped()
-        assertEquals(SettingsStore.TourState.Done, settings.tourState.first())
-        assertEquals(1, settings.hintCount(HintIds.TOUR_SKIPPED))
     }
 
     @Test

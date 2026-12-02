@@ -94,17 +94,16 @@ class WhatsNewTest {
         val web = ReleaseHighlights.highlightsFor(ReleaseHighlights.Form.Web).toSet()
         // The remote's lines only on a TV, the touch lines never there.
         for (other in listOf(phone, desktop, web)) {
-            assertTrue(other.none { "Page and Channel" in it || "Hold OK" in it || "CC key" in it || "OK on it" in it })
+            assertTrue(other.none { "Page and Channel" in it || "CC key" in it || "OK or Menu" in it })
         }
-        assertTrue(tv.any { "Hold OK" in it } && tv.any { "CC key" in it })
-        assertTrue(tv.none { "gear" in it || "On a tablet" in it || "keyboard shortcuts" in it || "browser" in it })
-        assertTrue(desktop.any { "keyboard shortcuts" in it } && web.any { "browser" in it } && phone.any { "On a tablet" in it })
+        assertTrue(tv.any { "Page and Channel" in it } && tv.any { "CC key" in it })
+        assertTrue(tv.none { "floating bottom bar" in it || "keyboard shortcuts" in it || "browser" in it })
+        assertTrue(desktop.any { "keyboard shortcuts" in it } && web.any { "browser" in it } && phone.any { "floating bottom bar" in it })
         // The web is not told about the desktop window, nor the desktop about the browser.
         assertTrue(web.none { "Quitting" in it || "Force software" in it })
         assertTrue(desktop.none { "browser" in it })
-        // One line on the way into the account menu on every form.
-        assertTrue(tv.any { "switch or add an account" in it })
-        assertTrue(listOf(phone, desktop, web).all { set -> set.any { "account menu" in it } })
+        assertTrue(tv.any { "OK or Menu" in it })
+        assertTrue(listOf(tv, phone, desktop, web).all { set -> set.any { "Home carousel" in it } })
     }
 
     @Test

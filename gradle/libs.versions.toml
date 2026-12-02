@@ -4,7 +4,7 @@
 # itself (no org.jetbrains.kotlin.android plugin) and supports compileSdk 37. Kotlin 2.4.21's own
 # table lists AGP up to 9.3.1 and Gradle up to 9.7.0 as fully supported; 9.4.1 on Gradle 9.8.1
 # builds and tests cleanly here, and 9.3.x on Gradle 9.7.x is the tested pair to fall back to.
-agp = "9.4.1"
+agp = "9.5.3"
 # tdl-coroutines 15.0.0 is built against kotlin-stdlib 2.4.10, so the compiler has to be at least 2.4.
 # The Kotlin Gradle plugin still comes from here: AGP 9 builds :app with it, and :core, :ui and
 # :desktop apply the multiplatform and jvm plugins at this version.

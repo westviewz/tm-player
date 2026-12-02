@@ -172,15 +172,14 @@ fun DeviceFitSettingsCard(settings: SettingsStore, onApplied: () -> Unit, modifi
     val dismissed by settings.deviceCardDismissed.collectAsState(initial = true)
     val recommendations = rememberRecommendations(settings, fit)
     if (dismissed || recommendations.isEmpty()) return
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     DeviceFitCard(
         fit = fit,
         recommendations = recommendations,
         onApply = {
-            scope.launch { runCatching { settings.applyRecommendations(recommendations) } }
+            com.tmplayer.platform.Background.scope.launch { runCatching { settings.applyRecommendations(recommendations) } }
             onApplied()
         },
-        onDismiss = { scope.launch { runCatching { settings.dismissDeviceCard() } } },
+        onDismiss = { com.tmplayer.platform.Background.scope.launch { runCatching { settings.dismissDeviceCard() } } },
         modifier = modifier,
         // On a remote the card is the first thing on the page, and Apply all is what it is for.
         focusApply = remoteDriven(),

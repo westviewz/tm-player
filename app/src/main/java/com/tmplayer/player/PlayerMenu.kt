@@ -29,11 +29,6 @@ enum class PlayerMenuEntry {
      * four turns ([PictureRotation]). Not the screen orientation. Only for a picture, not a cast.
      */
     RotatePicture,
-    /**
-     * 3D video: a page of how the file keeps its two pictures and which glasses are on
-     * ([Stereo3d]). Not while the video plays on a cast.
-     */
-    Stereo,
     /** The speeds as a page, the one playing on the line; the row's button opens the same page. */
     Speed,
     /**
@@ -147,8 +142,6 @@ enum class PhoneMenuEntry {
     ResetZoom,
     /** Rotate picture (#34), as on the television: a page of the four turns. */
     RotatePicture,
-    /** 3D video, as on the television: a page of the layout, the glasses and the eye swap. */
-    Stereo,
     /** The speeds as a page, the one playing on the line, as the row's button opens them. */
     Speed,
     /** Player volume (#33), as on the television: a page with Quieter and Louder. */
@@ -215,7 +208,6 @@ fun PhoneMenuEntry.label(
     loop: AbLoop? = null,
     bookmarks: Int = 0,
     shape: VideoScale? = null,
-    stereo: String? = null,
     introMarking: Boolean = false,
 ): String = when (this) {
     PhoneMenuEntry.LockScreen -> L.playerLockScreen
@@ -223,7 +215,6 @@ fun PhoneMenuEntry.label(
     PhoneMenuEntry.AirPlay -> L.playerAirplay
     PhoneMenuEntry.PictureShape -> shape?.let { L.commonWithDetail(L.playerPictureShape, it.label) } ?: L.playerPictureShape
     PhoneMenuEntry.ResetZoom -> L.playerResetZoom
-    PhoneMenuEntry.Stereo -> stereo?.let { L.commonWithDetail(L.playerStereo, it) } ?: L.playerStereo
     PhoneMenuEntry.Speed -> L.playerSpeed
     PhoneMenuEntry.RotatePicture -> L.playerRotatePicture
     PhoneMenuEntry.PlayerVolume -> L.playerVolumeLevel
@@ -333,7 +324,6 @@ object PlayerMenu {
         bookmarks: Boolean = false,
         chapters: Boolean = false,
         chapterList: Boolean = false,
-        stereo: Boolean = false,
         pictureShape: Boolean = false,
         reportStutter: Boolean = false,
         copyLinkAtTime: Boolean = false,
@@ -358,7 +348,6 @@ object PlayerMenu {
         // Picture
         if (pictureShape) add(PlayerMenuEntry.PictureShape)
         if (rotatePicture) add(PlayerMenuEntry.RotatePicture)
-        if (stereo) add(PlayerMenuEntry.Stereo)
         if (pictureInPicture) add(PlayerMenuEntry.PictureInPicture)
         // Sound
         if (playerVolume) add(PlayerMenuEntry.PlayerVolume)
@@ -406,7 +395,7 @@ object PlayerMenu {
         PlayerMenuEntry.LockScreen, PlayerMenuEntry.Speed, PlayerMenuEntry.AddToList,
         PlayerMenuEntry.MarkWatched, PlayerMenuEntry.SleepTimer,
         -> PlayerMenuGroup.Top
-        PlayerMenuEntry.PictureShape, PlayerMenuEntry.RotatePicture, PlayerMenuEntry.Stereo,
+        PlayerMenuEntry.PictureShape, PlayerMenuEntry.RotatePicture,
         PlayerMenuEntry.PictureInPicture,
         -> PlayerMenuGroup.Picture
         PlayerMenuEntry.PlayerVolume, PlayerMenuEntry.VolumeBoost, PlayerMenuEntry.NightMode,
@@ -471,7 +460,6 @@ object PlayerMenu {
         chapterList: Boolean = false,
         saveFrame: Boolean = false,
         pictureShape: Boolean = false,
-        stereo: Boolean = false,
         zoomed: Boolean = false,
         reportStutter: Boolean = false,
         copyLinkAtTime: Boolean = false,
@@ -493,7 +481,6 @@ object PlayerMenu {
         if (pictureShape) add(PhoneMenuEntry.PictureShape)
         if (pictureShape && zoomed) add(PhoneMenuEntry.ResetZoom)
         if (rotatePicture) add(PhoneMenuEntry.RotatePicture)
-        if (stereo) add(PhoneMenuEntry.Stereo)
         add(PhoneMenuEntry.Speed)
         if (playerVolume) add(PhoneMenuEntry.PlayerVolume)
         if (brightness) add(PhoneMenuEntry.Brightness)

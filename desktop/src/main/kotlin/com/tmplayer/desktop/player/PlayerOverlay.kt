@@ -135,7 +135,6 @@ import com.tmplayer.online.SkipSegment
 import com.tmplayer.online.SkipSource
 import com.tmplayer.data.EpisodeNeighbours
 import com.tmplayer.player.PlaybackSpeed
-import com.tmplayer.player.Stereo3d
 import com.tmplayer.player.SleepTimer
 import com.tmplayer.player.SubtitlePosition
 import com.tmplayer.player.SubtitleSize
@@ -200,9 +199,6 @@ internal sealed interface MenuAction {
 
     /** Repeat this video on or off (EG-F52); the menu stays open. */
     data object ToggleRepeatVideo : MenuAction
-
-    /** A new 3D video choice, applied with the page left open for the next. */
-    data class Stereo(val stereo: Stereo3d) : MenuAction
 
     /** Minutes from now, [SleepTimer.END_OF_VIDEO], or null to turn the timer off. */
     data class Sleep(val minutes: Int?) : MenuAction
@@ -1213,7 +1209,6 @@ internal fun PlayerMenu(
                     trailing = if (status.pictureRotation == 0) s.commonOff
                     else s.playerRotatePictureDegrees(s.messages.formatter.number(status.pictureRotation)),
                 ) { onAction(MenuAction.RotatePicture) }
-                Entry(s.playerStereo, trailing = stereoSummary(status.stereo)) { page(MenuPage.Stereo) }
                 Entry(s.playerSubtitleStyleAndTiming) { page(MenuPage.SubtitleStyle) }
                 if (fromTelegram || watchedLabel != null || addToList) HorizontalDivider()
                 if (fromTelegram) {
@@ -1378,42 +1373,7 @@ internal fun PlayerMenu(
                     }
                 }
             }
-            MenuPage.Stereo -> {
-                // Every pick applies at once and the page stays open: the picture behind it is
-                // the answer to whether the layout and the glasses are right.
-                val now = status.stereo
-                fun choose(next: Stereo3d) = onAction(MenuAction.Stereo(next))
-                StereoHeading(s.playerStereoLayout)
-                Entry(s.commonOff, checked = !now.on, detail = s.playerStereoOffDetail) { choose(now.copy(layout = Stereo3d.Layout.Off)) }
-                Entry(s.playerStereoSideBySide, checked = now.layout == Stereo3d.Layout.SideBySide, detail = s.playerStereoSideBySideDetail) {
-                    choose(now.copy(layout = Stereo3d.Layout.SideBySide))
-                }
-                Entry(s.playerStereoTopBottom, checked = now.layout == Stereo3d.Layout.TopBottom, detail = s.playerStereoTopBottomDetail) {
-                    choose(now.copy(layout = Stereo3d.Layout.TopBottom))
-                }
-                Entry(s.playerStereoRows, checked = now.layout == Stereo3d.Layout.RowInterleaved, detail = s.playerStereoRowsDetail) {
-                    choose(now.copy(layout = Stereo3d.Layout.RowInterleaved))
-                }
-                Entry(s.playerStereoColumns, checked = now.layout == Stereo3d.Layout.ColumnInterleaved, detail = s.playerStereoColumnsDetail) {
-                    choose(now.copy(layout = Stereo3d.Layout.ColumnInterleaved))
-                }
-                HorizontalDivider()
-                StereoHeading(s.playerStereoGlasses)
-                Stereo3d.View.entries.forEach { view ->
-                    Entry(
-                        stereoGlassesLabel(view),
-                        checked = now.view == view,
-                        detail = when (view) {
-                            Stereo3d.View.OneEye -> s.playerStereoOneEyeDetail
-                            Stereo3d.View.Vr -> s.playerStereoVrDetail
-                            else -> null
-                        },
-                    ) { choose(now.copy(view = view)) }
-                }
-                HorizontalDivider()
-                Entry(s.playerStereoSwap, checked = now.swapEyes, detail = s.playerStereoSwapDetail) { choose(now.copy(swapEyes = !now.swapEyes)) }
-            }
-            // In the panel a pick keeps it open, as 3D's do: the picture behind is the answer.
+            // In the panel a pick keeps it open: the picture behind is the answer.
             MenuPage.Shape -> VideoScale.entries.forEach { shape ->
                 if (shape == VideoScale.Ratio16x9) HorizontalDivider()
                 Entry(shape.label, checked = shape == status.scale, icon = shapeIcon(shape)) {
@@ -1492,7 +1452,6 @@ private fun menuPageTitle(page: MenuPage, s: Strings): String = when (page) {
     MenuPage.Main -> s.playerMoreOptions
     MenuPage.Options -> s.playerPlaybackOptions
     MenuPage.Shape -> s.playerPictureShape
-    MenuPage.Stereo -> s.playerStereo
     MenuPage.Sleep -> s.playerSleepTimer
     MenuPage.SubtitleStyle -> s.playerSubtitleStyleAndTiming
     MenuPage.Bookmarks -> s.playerBookmarks
@@ -2210,35 +2169,6 @@ private fun PlayPauseButton(status: PlaybackStatus, onTogglePlay: () -> Unit) {
             }
         }
     }
-}
-
-/** A group's title inside the 3D video page. */
-@Composable
-private fun StereoHeading(text: String) {
-    Text(
-        text,
-        color = Color.White.copy(alpha = 0.7f),
-        fontSize = 12.sp,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
-    )
-}
-
-/** The glasses a [view] is for, as the 3D page and its flash name them. */
-internal fun stereoGlassesLabel(view: Stereo3d.View): String = when (view) {
-    Stereo3d.View.RedCyan -> L.playerStereoRedCyan
-    Stereo3d.View.GreenMagenta -> L.playerStereoGreenMagenta
-    Stereo3d.View.YellowBlue -> L.playerStereoYellowBlue
-    Stereo3d.View.OneEye -> L.playerStereoOneEye
-    Stereo3d.View.Vr -> L.playerStereoVr
-}
-
-/** The 3D line's detail on the menu's first page: Off, or the layout and the glasses. */
-internal fun stereoSummary(stereo: Stereo3d): String = when (stereo.layout) {
-    Stereo3d.Layout.Off -> L.commonOff
-    Stereo3d.Layout.SideBySide -> L.playerStereoDetail(L.playerStereoSideBySide, stereoGlassesLabel(stereo.view))
-    Stereo3d.Layout.TopBottom -> L.playerStereoDetail(L.playerStereoTopBottom, stereoGlassesLabel(stereo.view))
-    Stereo3d.Layout.RowInterleaved -> L.playerStereoDetail(L.playerStereoRows, stereoGlassesLabel(stereo.view))
-    Stereo3d.Layout.ColumnInterleaved -> L.playerStereoDetail(L.playerStereoColumns, stereoGlassesLabel(stereo.view))
 }
 
 /** The episode panel's test tag, for the layout tests. */

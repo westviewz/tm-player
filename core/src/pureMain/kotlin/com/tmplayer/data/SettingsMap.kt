@@ -357,11 +357,10 @@ object SettingsMap {
         row("watch_next", tv, "settings.watch_next", T, onOff("settings.watch_next"), SettingsNeed.LauncherPlayNext)
         row("tv_channels", tv, "settings.tv_channels", T, onOff("settings.tv_channels"), SettingsNeed.LauncherChannels)
 
-        // Help (WP-08): the tour, what is new, the ways to reach the developer, Redo setup choices and
+        // Help (WP-08): what is new, the ways to reach the developer, Redo setup choices and
         // Troubleshooting, a page of its own for the logs, the playback test and the proxy.
         val help = SettingsGroup.Help
         val was2 = SettingsGroup.About
-        row("tour", help, "settings.tour", PTD, listOf("settings.tour_body"), from = was2)
         row("whats_new", help, "settings.whats_new", PTD, from = was2)
         row("changelog", help, "settings.changelog", PTD, listOf("settings.changelog_detail"), from = was2)
         row("report_problem", help, "settings.report_problem", PTD, listOf("settings.report_problem_detail", "settings.report_problem_detail_inbox"), from = was2)
@@ -386,7 +385,6 @@ object SettingsMap {
         val ab = SettingsGroup.About
         row("check_updates", ab, "settings.check_updates", PTD, need = SettingsNeed.Updates)
         row("update_notify", ab, "settings.update_notify", PTD, listOf("settings.update_notify_detail"), SettingsNeed.Updates)
-        row("test_versions", ab, "settings.test_versions", PTD, onOff("settings.test_versions"), SettingsNeed.Updates)
         row("auto_install", ab, "settings.auto_install", PT, onOff("settings.auto_install"), SettingsNeed.AutoInstall)
         row("lawful_use", ab, "about.lawful_use", PTD, listOf("about.lawful_use_detail"), desktopTitle = "settings.lawful_use")
         row("support", ab, "about.support_title", PTD, listOf("settings.support_detail"), SettingsNeed.State, drawnAs = listOf("about.support_thanks_title"))

@@ -391,47 +391,6 @@ class AddChatsRenderTest {
         com.tmplayer.data.ChatsGate.clearWaiver()
     }
 
-    /** The Tips card (R3) in place of the modal tour offer: Show me opens the tour, Not now turns it off. */
-    @Test
-    @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-night-xhdpi")
-    fun `the Tips card on a phone`() {
-        tipsCard(tv = false, shot = "tips-card-phone.png")
-    }
-
-    @Test
-    @Config(sdk = [28], qualifiers = "w960dp-h540dp-land-television-night-xhdpi")
-    fun `the Tips card on a television`() {
-        tipsCard(tv = true, shot = "tips-card-tv.png")
-    }
-
-    private fun tipsCard(tv: Boolean, shot: String) {
-        FormFactor.override(tv)
-        if (tv) androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-        var shown = 0
-        var dismissed = 0
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-        activity.window.decorView.dispatchWindowFocusChanged(true)
-        activity.setContent {
-            TmMaterialTheme(dark = true) {
-                androidx.compose.foundation.layout.Box(
-                    androidx.compose.ui.Modifier.fillMaxSize().padding(16.dp),
-                    contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
-                ) {
-                    com.tmplayer.ui.onboarding.TipsCard(onShow = { shown++ }, onDismiss = { dismissed++ })
-                }
-            }
-        }
-        idle()
-        assertTrue(node(activity, "Tips") != null)
-        assertTrue(node(activity, "A short tour of where your videos come from, the player, downloads and Settings.") != null)
-        assertTrue("no dialog: the card is plain content, not a window", node(activity, "Take a quick tour?") == null)
-        save(shot, draw(activity))
-        click(activity, "Show me")
-        assertEquals(1, shown)
-        click(activity, "Not now")
-        assertEquals(1, dismissed)
-    }
-
     private fun idle() = repeat(10) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)) }
 
     /** Every merged semantics node of the window's Compose views. */
