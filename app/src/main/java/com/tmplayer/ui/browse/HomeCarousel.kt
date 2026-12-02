@@ -225,11 +225,11 @@ internal fun FeaturedCarousel(
                 )
             } else Box(
                 Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(start = start, end = end, bottom = 4.dp),
+                    .padding(start = start, end = end, bottom = 6.dp),
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(horizontalAlignment = Alignment.Start) {
                     latest.getOrNull(pager.currentPage)?.let { pick ->
                         FeaturedControls(pick, watch, chatTitle, onPlay, onDetails)
                     }
@@ -345,29 +345,29 @@ private fun FeaturedPage(
         }
         Column(
             Modifier
-                .align(Alignment.BottomCenter)
+                .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .padding(start = start, end = end, bottom = footRoom + TEXT_GAP),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             com.tmplayer.ui.online.TitleArt(
                 meta,
                 maxWidth = LOGO_MAX_WIDTH,
                 maxHeight = LOGO_MAX_HEIGHT,
-                alignment = Alignment.BottomCenter,
+                alignment = Alignment.BottomStart,
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                     color = Tone.text,
                     maxLines = titleLines,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Start,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (showInfo) FeaturedInfo(pick, meta, Modifier.fillMaxWidth(), overviewLines = minOf(2, shownOverview), textAlign = TextAlign.Center, leftSec = leftSec)
+            if (showInfo) FeaturedInfo(pick, meta, Modifier.fillMaxWidth(), overviewLines = minOf(2, shownOverview), textAlign = TextAlign.Start, leftSec = leftSec)
         }
     }
 }
@@ -408,7 +408,7 @@ private fun FeaturedControls(
 
     Row(
         if (wide) modifier else modifier.fillMaxWidth(),
-        horizontalArrangement = if (wide) Arrangement.spacedBy(12.dp) else Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HeroPill(

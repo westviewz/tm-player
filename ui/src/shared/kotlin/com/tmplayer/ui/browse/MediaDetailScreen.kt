@@ -3,6 +3,7 @@ package com.tmplayer.ui.browse
 import com.tmplayer.ui.theme.collectIsFocusVisibleAsState
 import com.tmplayer.ui.components.riseIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import com.tmplayer.ui.theme.trackedFor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -609,8 +610,14 @@ private fun Actions(
             }
         } else {
             hero(Modifier.fillMaxWidth())
+            val dockShape = RoundedCornerShape(Corner.Large)
             FlowRow(
-                Modifier.fillMaxWidth(),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(dockShape)
+                    .background(Tone.surface)
+                    .border(1.dp, Tone.outline, dockShape)
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, if (headlineOnly) Alignment.CenterHorizontally else Alignment.Start),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

@@ -279,7 +279,7 @@
             android:layout_height="@dimen/player_play_size"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_center_button"
+            android:background="@drawable/bg_center_play_button"
             android:clickable="true"
             android:contentDescription="Pause"
             android:focusable="true">

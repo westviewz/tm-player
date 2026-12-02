@@ -3140,73 +3140,116 @@ private fun TouchChatRow(
     interactions: MutableInteractionSource,
 ) {
     val s = LocalStrings.current
-    ListItem(
-        headlineContent = {
-            // Two lines, because a channel name is regularly longer than a phone is wide.
-            M3Text(chat.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        },
-        modifier = modifier
+    val cardShape = RoundedCornerShape(Corner.Large)
+    val avatarShape = RoundedCornerShape(Corner.Medium)
+    val badgeShape = RoundedCornerShape(Corner.ExtraSmall)
+    val m3Type = androidx.compose.material3.MaterialTheme.typography
+    Row(
+        modifier
             .fillMaxWidth()
-            // A floor rather than a fixed height: a one-line name keeps Material's 72dp row, and
-            // only a name that needs the second line makes its row taller.
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .heightIn(min = TOUCH_ROW_HEIGHT)
-            // No clip and no background: the row sits on the window, so a press ripples across
-            // the whole width of the screen the way a phone's list rows do.
-            .holdable(interactionSource = interactions, onClick = onClick, onHold = onHold),
-        supportingContent = {
+            .clip(cardShape)
+            .background(Tone.surface)
+            .border(1.dp, if (favorite) Tone.accent.copy(alpha = 0.45f) else Tone.outline, cardShape)
+            .holdable(interactionSource = interactions, onClick = onClick, onHold = onHold)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MediaPreview(
+            miniThumbnail = chat.miniThumbnail,
+            thumbnailFileId = chat.photoFileId,
+            fallbackLabel = chat.title,
+            modifier = Modifier
+                .size(52.dp)
+                .clip(avatarShape)
+                .border(1.dp, Tone.outline, avatarShape),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             M3Text(
-                // No hold hint on a phone: there is no focused row for it to attach to.
-                if (opensOnLaunch) {
-                    "${chatCaption(chat)}  ·  ${s.browseOpensOnLaunch}"
-                } else {
-                    chatCaption(chat)
-                },
-                maxLines = 1,
+                chat.title,
+                style = m3Type.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = Tone.text,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-        },
-        leadingContent = {
-            MediaPreview(
-                miniThumbnail = chat.miniThumbnail,
-                thumbnailFileId = chat.photoFileId,
-                fallbackLabel = chat.title,
-                modifier = Modifier.size(TOUCH_AVATAR).clip(CircleShape),
-            )
-        },
-        trailingContent = if (favorite || chat.isPinned || chat.isMuted) {
-            {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .clip(badgeShape)
+                        .background(Tone.surfaceHigh)
+                        .border(1.dp, Tone.outline, badgeShape)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
-                    ChatMarkers(chat, size = 16.dp)
-                    if (favorite) {
-                        // Starred a moment ago from the hold menu: the star pops in on a spring.
-                        // Any other time (a scroll, a launch) it is simply there.
-                        val pop = LocalJustStarred.current == chat.id && !(rememberReducedMotion() || Motion.reduced)
-                        val shown = remember { androidx.compose.animation.core.MutableTransitionState(!pop).apply { targetState = true } }
-                        androidx.compose.animation.AnimatedVisibility(
-                            visibleState = shown,
-                            enter = androidx.compose.animation.scaleIn(
-                                androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
-                                initialScale = 0.3f,
-                            ) + androidx.compose.animation.fadeIn(Motion.standard(Motion.Fast)),
-                        ) {
-                            M3Icon(
-                                TmIcons.Star,
-                                contentDescription = s.browseFavourite,
-                                tint = Tone.accent,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                    M3Text(
+                        chatCaption(chat),
+                        style = m3Type.labelSmall,
+                        color = Tone.muted,
+                        maxLines = 1,
+                    )
+                }
+                if (opensOnLaunch) {
+                    Box(
+                        Modifier
+                            .clip(badgeShape)
+                            .background(Tone.accent.copy(alpha = 0.14f))
+                            .border(1.dp, Tone.accent.copy(alpha = 0.4f), badgeShape)
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                    ) {
+                        M3Text(
+                            s.browseOpensOnLaunch,
+                            style = m3Type.labelSmall,
+                            color = Tone.accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
-        } else {
-            null
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ChatMarkers(chat, size = 16.dp)
+            if (favorite) {
+                val pop = LocalJustStarred.current == chat.id && !(rememberReducedMotion() || Motion.reduced)
+                val shown = remember { androidx.compose.animation.core.MutableTransitionState(!pop).apply { targetState = true } }
+                androidx.compose.animation.AnimatedVisibility(
+                    visibleState = shown,
+                    enter = androidx.compose.animation.scaleIn(
+                        androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+                        initialScale = 0.3f,
+                    ) + androidx.compose.animation.fadeIn(Motion.standard(Motion.Fast)),
+                ) {
+                    Box(
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Tone.accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        M3Icon(
+                            TmIcons.Star,
+                            contentDescription = s.browseFavourite,
+                            tint = Tone.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            M3Icon(
+                TmIcons.ChevronRight,
+                contentDescription = null,
+                tint = Tone.muted,
+                modifier = Modifier.size(18.dp).rotate(chevronTowardsEnd()),
+            )
+        }
+    }
 }
 
 @Composable

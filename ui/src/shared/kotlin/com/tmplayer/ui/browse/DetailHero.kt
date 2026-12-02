@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -92,78 +94,41 @@ internal data class Fact(val text: String, val chip: Boolean = false, val accent
  * never at the start or the end of one. The quality sits in an outline, as the one fact that tells
  * two copies of a film apart.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FactLine(facts: List<Fact>, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelLarge) {
     if (facts.isEmpty()) return
-    val dot = Tone.muted
-    Layout(
+    val chipShape = RoundedCornerShape(Corner.ExtraSmall)
+    FlowRow(
         modifier = modifier,
-        content = {
-            facts.forEach { fact ->
-                Box(Modifier.size(4.dp).clip(CircleShape).background(dot))
-                if (fact.chip) {
-                    val chipShape = RoundedCornerShape(Corner.ExtraSmall)
-                    Text(
-                        fact.text,
-                        style = style.copy(fontWeight = FontWeight.SemiBold),
-                        color = Tone.text,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .clip(chipShape)
-                            .background(Tone.surfaceHigh.copy(alpha = 0.65f))
-                            .border(1.dp, Tone.outline, chipShape)
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                    )
-                } else {
-                    Text(
-                        fact.text,
-                        style = style,
-                        color = if (fact.accent) Tone.accent else Tone.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        facts.forEach { fact ->
+            val bg = when {
+                fact.accent -> Tone.accent.copy(alpha = 0.16f)
+                fact.chip -> Tone.surfaceHigh
+                else -> Tone.surface
             }
-        },
-    ) { measurables, constraints ->
-        val gap = 8.dp.roundToPx()
-        val lineGap = 6.dp.roundToPx()
-        val max = constraints.maxWidth
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val dots = measurables.filterIndexed { at, _ -> at % 2 == 0 }.map { it.measure(loose) }
-        val texts = measurables.filterIndexed { at, _ -> at % 2 == 1 }.map { it.measure(loose) }
-        // Each fact's line and x, and whether its dot shows (only after another fact on its line).
-        val lines = mutableListOf(mutableListOf<Int>())
-        val xs = IntArray(texts.size)
-        val dotted = BooleanArray(texts.size)
-        var x = 0
-        texts.forEachIndexed { at, text ->
-            val lead = gap + dots[at].width + gap
-            if (x > 0 && x + lead + text.width > max) {
-                lines.add(mutableListOf())
-                x = 0
+            val border = when {
+                fact.accent -> Tone.accent.copy(alpha = 0.45f)
+                else -> Tone.outline
             }
-            dotted[at] = x > 0
-            xs[at] = if (dotted[at]) x + lead else 0
-            x = xs[at] + text.width
-            lines.last().add(at)
-        }
-        val heights = lines.map { line -> line.maxOf { texts[it].height } }
-        val width = lines.maxOf { line -> line.maxOf { xs[it] + texts[it].width } }.coerceAtMost(max)
-        val height = heights.sum() + lineGap * (lines.size - 1)
-        layout(width, height) {
-            var y = 0
-            lines.forEachIndexed { row, line ->
-                val h = heights[row]
-                line.forEach { at ->
-                    val text = texts[at]
-                    text.placeRelative(xs[at], y + (h - text.height) / 2)
-                    if (dotted[at]) {
-                        val d = dots[at]
-                        d.placeRelative(xs[at] - gap - d.width, y + (h - d.height) / 2)
-                    }
-                }
-                y += h + lineGap
+            val fg = if (fact.accent) Tone.accent else Tone.text
+            Box(
+                Modifier
+                    .clip(chipShape)
+                    .background(bg)
+                    .border(1.dp, border, chipShape)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    fact.text,
+                    style = if (fact.chip || fact.accent) style.copy(fontWeight = FontWeight.SemiBold) else style,
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -189,7 +154,11 @@ fun HeroPill(
     val tv = !isTouch()
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusVisibleAsState()
-    val ink = if (focused) Tone.onFocusFill else Tone.onHero
+    val ink = when {
+        focused && tv -> Tone.onHero
+        focused -> Tone.onFocusFill
+        else -> Tone.onAccent
+    }
     Row(
         modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -200,7 +169,13 @@ fun HeroPill(
             // Under a finger the pill gives a little and springs back, as every button here does.
             .then(if (tv) Modifier else Modifier.pressScale(interactions, Micro.PillPressScale))
             .clip(CircleShape)
-            .background(if (focused) Tone.focusFill else Tone.hero)
+            .background(
+                when {
+                    focused && tv -> Tone.hero
+                    focused -> Tone.focusFill
+                    else -> Tone.accent
+                },
+            )
             .clickable(interactionSource = interactions, indication = if (tv) null else LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(start = if (large) 24.dp else 20.dp, end = if (large) 30.dp else 24.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

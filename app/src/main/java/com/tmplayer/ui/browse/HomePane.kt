@@ -52,6 +52,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
@@ -74,6 +76,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -677,6 +680,43 @@ internal fun HomePane(
                             PhoneHomeBrand(Modifier.padding(start = start, top = BRAND_TOP, bottom = 4.dp), onArt = false, fade = brandFade)
                         } else {
                             androidx.compose.foundation.layout.Spacer(Modifier.height(BRAND_ROOM))
+                        }
+                    }
+                }
+                if (touch && listed.size > 1) {
+                    item(key = "home-chips", contentType = "home-chips") {
+                        val headerItems = 2 // either carousel + chips or brand + chips
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(start = start, end = end, top = 4.dp, bottom = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            listed.forEachIndexed { idx, row ->
+                                val chipLabel = homeRowTitle(row, s)
+                                Row(
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(Tone.surface)
+                                        .border(1.dp, Tone.outline, CircleShape)
+                                        .clickable(role = Role.Button) {
+                                            scope.launch { listState.animateScrollToItem(headerItems + idx) }
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    M3Text(
+                                        chipLabel,
+                                        modifier = Modifier.clearAndSetSemantics { contentDescription = chipLabel },
+                                        style = M3MaterialTheme.typography.labelLarge,
+                                        color = Tone.text,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1372,6 +1412,14 @@ private fun RowHeading(
             .heightIn(min = if (touch) SEE_ALL_CHIP else TV_SEE_ALL_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            Modifier
+                .padding(end = 10.dp)
+                .width(4.dp)
+                .height(18.dp)
+                .clip(CircleShape)
+                .background(Tone.accent),
+        )
         if (touch) {
             M3Text(
                 title,
@@ -1702,14 +1750,9 @@ private fun SeeAllLink(label: String, onClick: () -> Unit, modifier: Modifier = 
         label = "seeAllScale",
     )
     val ink by androidx.compose.animation.animateColorAsState(
-        if (lit) Tone.accent else Tone.muted,
+        if (lit) Tone.accent else Tone.text,
         com.tmplayer.ui.theme.Motion.standard(com.tmplayer.ui.theme.Motion.Fast),
         label = "seeAllInk",
-    )
-    val line by androidx.compose.animation.core.animateFloatAsState(
-        if (focused) 1f else 0f,
-        com.tmplayer.ui.theme.Motion.standard(com.tmplayer.ui.theme.Motion.Fast),
-        label = "seeAllLine",
     )
     Row(
         modifier
@@ -1717,17 +1760,15 @@ private fun SeeAllLink(label: String, onClick: () -> Unit, modifier: Modifier = 
                 scaleX = scale
                 scaleY = scale
             }
+            .clip(CircleShape)
+            .background(Tone.surface)
+            .border(1.dp, if (lit) Tone.accent else Tone.outline, CircleShape)
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp)
-            .drawBehind {
-                if (line <= 0f) return@drawBehind
-                val stroke = 2.dp.toPx()
-                drawRect(ink, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - stroke), size = androidx.compose.ui.geometry.Size(size.width * line, stroke))
-            },
+            .padding(start = 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         M3Text(label, style = M3MaterialTheme.typography.labelLarge, color = ink, maxLines = 1)
-        androidx.compose.material3.Icon(TmIcons.ChevronRight, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+        androidx.compose.material3.Icon(TmIcons.ChevronRight, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
     }
 }
 

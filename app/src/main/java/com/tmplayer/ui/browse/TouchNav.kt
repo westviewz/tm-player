@@ -924,8 +924,8 @@ private fun BarPill(
             .then(if (vertical) Modifier else Modifier.height(BAR_HEIGHT))
             .shadow(BAR_SHADOW, barShape)
             .clip(barShape)
-            .background(FloatingTone.menu)
-            .border(floatingBorder(), barShape)
+            .background(Tone.surface.copy(alpha = 0.96f))
+            .border(1.dp, Tone.outline, barShape)
             .padding(if (vertical) PaddingValues(vertical = RAIL_INSET) else PaddingValues(horizontal = PILL_PADDING))
             .testTag(BAR_PILL_TAG),
         contentAlignment = Alignment.Center,
@@ -982,7 +982,7 @@ private fun BarPill(
                         }
                     }
                     .clip(HIGHLIGHT_SHAPE)
-                    .background(Tone.accent.copy(alpha = 0.16f)),
+                    .background(Tone.accent),
             )
             val buttons: @Composable () -> Unit = {
                 BarButton(TmIcons.Home, s.browseTabHome, current == TouchDestination.Home, onHome, slot = slot, captionSize = captionSize, index = 0, vertical = vertical, height = buttonHeight)
@@ -1203,7 +1203,7 @@ private class HintBelowEnd : androidx.compose.ui.window.PopupPositionProvider {
  */
 @Composable
 private fun BarCaption(text: String, chosen: Boolean, size: TextUnit) {
-    val ink by androidx.compose.animation.animateColorAsState(if (chosen) Tone.accent else Tone.muted, label = "barCaption")
+    val ink by androidx.compose.animation.animateColorAsState(if (chosen) Tone.onAccent else Tone.muted, label = "barCaption")
     // The system's font size stops growing the caption at 1.3 (WP-44): the slot is as wide whatever
     // the font, so past that a word only gets cut. The long press on the button says the name in
     // full size for whoever needs it larger.
@@ -1376,7 +1376,7 @@ private fun BarButton(
     ) {
         // The highlight behind is the bar's (see BarPill); the icon takes its colour as it lands
         // and fills in with a drop (SelectableIcon).
-        val tint by androidx.compose.animation.animateColorAsState(if (chosen) Tone.accent else Tone.text, label = "barIcon")
+        val tint by androidx.compose.animation.animateColorAsState(if (chosen) Tone.onAccent else Tone.muted, label = "barIcon")
         Box(Modifier.size(BAR_ICON), contentAlignment = Alignment.Center) {
             com.tmplayer.ui.components.SelectableIcon(icon, selected = chosen, tint = tint, size = BAR_ICON)
             if (badge > 0) {
@@ -1389,14 +1389,14 @@ private fun BarButton(
                     Text(
                         if (badge > 99) "99+" else badge.toString(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Tone.onAccent,
+                        color = if (chosen) Tone.accent else Tone.onAccent,
                         maxLines = 1,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 10.dp, y = (-6).dp)
                             .clip(CircleShape)
-                            .background(Tone.accent)
-                            .border(1.5.dp, FloatingTone.menu, CircleShape)
+                            .background(if (chosen) Tone.onAccent else Tone.accent)
+                            .border(1.5.dp, if (chosen) Tone.accent else Tone.surface, CircleShape)
                             .padding(horizontal = 4.dp)
                             .testTag(BAR_BADGE_TAG),
                     )

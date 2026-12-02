@@ -20,7 +20,7 @@ import com.tmplayer.i18n.L
 object ReleaseHighlights {
 
     /** The release the bundled highlights describe. */
-    const val VERSION = "1.1.0"
+    const val VERSION = "1.2.0"
 
     /** Where "Full changelog" and the Settings "Changelog" row go. */
     const val CHANGELOG = "https://github.com/westviewz/tm-player/releases"

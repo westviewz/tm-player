@@ -61,23 +61,26 @@ fun HeroPill(
     calm: Boolean = false,
 ) {
     val interactions = remember { MutableInteractionSource() }
+    val tv = !isTouch()
     val focused by interactions.collectIsFocusVisibleAsState()
     val hovered by interactions.collectIsHoveredAsState()
     val fill by animateColorAsState(
         when {
+            focused && tv -> Tone.hero
             focused -> Tone.focusFill
-            calm -> Tone.hero.copy(alpha = CALM_TINT).compositeOver(Tone.surfaceHigh)
-            hovered -> Tone.hero.copy(alpha = 0.88f)
-            else -> Tone.hero
+            calm -> Tone.accent.copy(alpha = CALM_TINT).compositeOver(Tone.surfaceHigh)
+            hovered -> Tone.accent.copy(alpha = 0.88f)
+            else -> Tone.accent
         },
         Motion.standard(Motion.Fast),
         label = "heroPillFill",
     )
     val ink by animateColorAsState(
         when {
+            focused && tv -> Tone.onHero
             focused -> Tone.onFocusFill
             calm -> Tone.text
-            else -> Tone.onHero
+            else -> Tone.onAccent
         },
         Motion.standard(Motion.Fast),
         label = "heroPillInk",
