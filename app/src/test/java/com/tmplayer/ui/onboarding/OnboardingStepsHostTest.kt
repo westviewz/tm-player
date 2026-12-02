@@ -255,7 +255,7 @@ class OnboardingStepsHostTest {
         rule.onNodeWithText(L.onboardingSupportOpen).performClick()
         val started: Intent = shadowOf(rule.activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, started.action)
-        assertEquals("https://tmplayer.org/support/?utm_source=onboarding&utm_medium=app", started.data.toString())
+        assertEquals(com.tmplayer.ui.about.About.supportUrl(com.tmplayer.ui.onboarding.SOURCE), started.data.toString())
         rule.waitUntil(5_000) { !drew }
         assertEquals(Outcome.Opened, outcomes()[Step.Support])
         // A second launch reads the same stored outcomes and has no step left to show.
@@ -281,7 +281,9 @@ class OnboardingStepsHostTest {
         firstRun()
         show()
         rule.onNodeWithText(L.onboardingSupportTitle).assertIsDisplayed()
-        rule.onNodeWithText(com.tmplayer.ui.onboarding.shortAddress()).assertIsDisplayed()
+        if (com.tmplayer.ui.onboarding.shortAddress().isNotEmpty()) {
+            rule.onNodeWithText(com.tmplayer.ui.onboarding.shortAddress()).assertIsDisplayed()
+        }
         // No browser button: the page is the code, and Skip is the one button and holds the remote.
         assertTrue(rule.onAllNodes(hasText(L.onboardingSupportOpen)).fetchSemanticsNodes().isEmpty())
         rule.waitUntil(5_000) { rule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }

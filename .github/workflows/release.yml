@@ -121,63 +121,9 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  desktop-windows:
-    name: Desktop (Windows)
-    needs: version
-    runs-on: windows-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Write credentials
-        shell: bash
-        env:
-          TG_API_ID: ${{ secrets.TG_API_ID }}
-          TG_API_HASH: ${{ secrets.TG_API_HASH }}
-          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
-          MSONE_GATEWAY_KEY: ${{ secrets.MSONE_GATEWAY_KEY }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
-          LOG_UPLOAD_URL: ${{ secrets.LOG_UPLOAD_URL }}
-          SENTRY_DSN_DESKTOP: ${{ secrets.SENTRY_DSN_DESKTOP }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: |
-          if [ -z "$TG_API_ID" ] || [ -z "$TG_API_HASH" ]; then
-            echo "::warning::TG_API_ID or TG_API_HASH secret is not set. Users will not be able to sign in until credentials are configured."
-          fi
-          printf 'TG_API_ID=%s\nTG_API_HASH=%s\nOPENSUBTITLES_API_KEY=%s\nMSONE_GATEWAY_KEY=%s\nTMDB_API_KEY=%s\nOMDB_API_KEY=%s\nSENTRY_DSN_DESKTOP=%s\nSENTRY_DSN=%s\nLOG_UPLOAD_URL=%s\n' \
-            "${TG_API_ID:-0}" "$TG_API_HASH" "$OPENSUBTITLES_API_KEY" "$MSONE_GATEWAY_KEY" "$TMDB_API_KEY" "$OMDB_API_KEY" "$SENTRY_DSN_DESKTOP" "$SENTRY_DSN" "$LOG_UPLOAD_URL" > local.properties
-
-      - name: Package and self-test Windows MSI
-        uses: ./.github/actions/desktop-windows
-        with:
-          version: ${{ needs.version.outputs.name }}
-
-      - name: Shred credentials
-        if: always()
-        shell: bash
-        run: rm -f local.properties
-
-      - name: Upload Windows release artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-windows
-          path: dist/*
-          retention-days: 3
-          if-no-files-found: error
-
   publish:
     name: Publish GitHub Release
-    needs: [version, android, desktop-windows]
+    needs: [version, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -197,9 +143,7 @@ jobs:
       - name: Verify release files
         run: |
           VERSION="${{ needs.version.outputs.name }}"
-          for f in \
-            "TMPlayer-$VERSION-universal.apk" \
-            "TMPlayer-$VERSION-windows-x64.msi"; do
+          for f in "TMPlayer-$VERSION-universal.apk"; do
             if [ ! -s "dist/$f" ]; then
               echo "::error::dist/$f is missing"
               exit 1
@@ -225,4 +169,3 @@ jobs:
             | Platform | File |
             | --- | --- |
             | Android TV, sticks and phones | `TMPlayer-${{ needs.version.outputs.name }}-universal.apk` |
-            | Windows 10 and 11, 64-bit | `TMPlayer-${{ needs.version.outputs.name }}-windows-x64.msi` |

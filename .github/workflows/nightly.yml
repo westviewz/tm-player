@@ -39,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           fail=0
-          for wf in android-check.yml desktop-check.yml; do
+          for wf in android-check.yml; do
             gh workflow run "$wf" --ref main || fail=1
           done
           exit $fail
